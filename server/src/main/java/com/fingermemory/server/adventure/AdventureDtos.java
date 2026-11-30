@@ -31,7 +31,7 @@ public final class AdventureDtos {
     public record ActionRequest(
             @Min(0) long expectedVersion,
             @NotBlank
-            @Pattern(regexp = "^(advance|choose|resolve-encounter|claim-reward|select-companion|complete|begin-day|select-task|select-route|start-operation|enter-stronghold|queue-directive|finish-day|next-day|open-epilogue)$")
+            @Pattern(regexp = "^(advance|choose|resolve-encounter|claim-reward|select-companion|select-party|complete|begin-day|select-task|select-route|start-operation|enter-stronghold|queue-directive|finish-day|next-day|open-epilogue)$")
             String action,
             @Size(max = 128) String choiceId,
             @Size(max = 36) String battleId,
@@ -40,7 +40,8 @@ public final class AdventureDtos {
             @Size(max = 128) String directiveId,
             @Size(max = 16) String timing,
             @Size(max = 128) String incidence,
-            @Size(max = 128) String reportId) {
+            @Size(max = 128) String reportId,
+            @Size(max = 4) List<@Size(max = 128) String> partyKeys) {
     }
 
     public record CampaignDirectiveView(
@@ -56,7 +57,8 @@ public final class AdventureDtos {
             String effectAfter,
             String effectUntil,
             String evidence,
-            String apLabel) {
+            String apLabel,
+            boolean inParty) {
     }
 
     public record CampaignRouteView(
@@ -124,6 +126,8 @@ public final class AdventureDtos {
             String preparationRouteId,
             String operationRouteId,
             String activeRouteNodeId,
+            List<String> partyKeys,
+            List<String> availablePartyKeys,
             List<CampaignTaskView> tasks,
             List<CampaignRouteView> preparations,
             List<CampaignRouteView> operations,

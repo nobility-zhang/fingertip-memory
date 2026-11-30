@@ -628,6 +628,20 @@ public class AdventureService {
                         request.choiceId());
                 nextNodeId = row.currentNodeId();
             }
+            case "select-party" -> {
+                List<String> requested = request.partyKeys() == null
+                        ? List.of()
+                        : List.copyOf(request.partyKeys());
+                nextCampaign = CampaignRules.chooseParty(
+                        campaign,
+                        currentCampaign,
+                        requested);
+                nextNodeId = row.currentNodeId();
+                if (!requested.isEmpty()) {
+                    selectedCompanion = requested.get(0);
+                    flags.put("campaign.party." + selectedCompanion, true);
+                }
+            }
             case "select-route" -> {
                 String routeId = request.routeId() == null
                         ? request.choiceId()
@@ -685,6 +699,14 @@ public class AdventureService {
                 nextNodeId = day.strongholdNodeId();
             }
             case "queue-directive" -> {
+                if (!currentCampaign.partyKeys().contains(
+                        CampaignRules.requireDirective(
+                                campaign,
+                                request.directiveId()).companionKey())) {
+                    throw conflict(
+                            "CAMPAIGN_DIRECTIVE_NOT_IN_PARTY",
+                            "该伙伴不在本场出战席");
+                }
                 nextCampaign = CampaignRules.queueDirective(
                         campaign,
                         currentCampaign,
@@ -702,7 +724,11 @@ public class AdventureService {
                         currentCampaign,
                         incidence,
                         campaignRecollectionIds(campaign, currentCampaign));
-                nextNodeId = campaignReportNode(campaign, currentCampaign);
+                CampaignPackage.Day reportDay =
+                        CampaignRules.requireDay(
+                                campaign,
+                                CampaignRules.dayNumber(currentCampaign));
+                nextNodeId = reportDay.strongholdNodeId();
                 if (task != null) {
                     flags.put(
                             CampaignRules.flagKey(task.taskId(), incidence),
@@ -1734,6 +1760,12 @@ public class AdventureService {
                         order.path("status").asText("queued"),
                         order.path("appliedTurn").asInt(0)));
             }
+            List<String> partyKeys = new ArrayList<>();
+            for (JsonNode partyKey : stored.path("partyKeys")) {
+                if (partyKey.isString() && !partyKey.stringValue().isBlank()) {
+                    partyKeys.add(partyKey.stringValue());
+                }
+            }
             return new CampaignState(
                     stored.path("schemaVersion").asInt(1),
                     stored.path("rulesVersion").asText("campaign-v1"),
@@ -1746,6 +1778,7 @@ public class AdventureService {
                     stored.path("nextNodeVersion").asInt(0),
                     stored.path("routeCostSpent").asInt(0),
                     stored.path("availableAp").asInt(0),
+                    partyKeys,
                     orders,
                     stringValues(stored.path("flags")),
                     stored.path("reportId").asText(""),
@@ -1809,6 +1842,8 @@ public class AdventureService {
                     List.of(),
                     List.of(),
                     List.of(),
+                    List.of(),
+                    List.of(),
                     "",
                     null,
                     "",
@@ -1855,6 +1890,11 @@ public class AdventureService {
                     available,
                     available ? "" : "缺少前一日情报，当前路线无法承接"));
         }
+        List<String> availablePartyKeys = CampaignRules.partyCandidates(campaign);
+        List<String> partyKeys = CampaignRules.defaultParty(
+                campaign,
+                state.partyKeys(),
+                state.taskId());
         List<AdventureDtos.CampaignRouteView> preparations =
                 campaign.routes().stream()
                         .filter(route -> "preparation".equals(route.kind()))
@@ -1904,7 +1944,8 @@ public class AdventureService {
                                 directive.effectAfter(),
                                 directive.effectUntil(),
                                 directive.evidence(),
-                                directive.apLabel()))
+                                directive.apLabel(),
+                                partyKeys.contains(directive.companionKey())))
                         .toList();
         List<AdventureDtos.CampaignOrderView> orders =
                 state.directives().stream()
@@ -1970,6 +2011,8 @@ public class AdventureService {
                 state.preparationRouteId(),
                 state.operationRouteId(),
                 state.activeNodeId(),
+                partyKeys,
+                availablePartyKeys,
                 tasks,
                 preparations,
                 operations,

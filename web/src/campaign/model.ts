@@ -218,7 +218,11 @@ export function campaignCanQueue(
   campaign: CampaignView,
   directiveId: string,
 ): boolean {
+  const directive = campaign.directives.find(
+    (item) => item.directiveId === directiveId,
+  );
   return campaign.phase === 'operation'
+    && directive?.inParty === true
     && campaign.orders.every((order) => order.directiveId !== directiveId)
     && !campaign.orders.some((order) => order.status === 'resolved');
 }

@@ -129,6 +129,7 @@ const {
   completeChapter: completeAdventureChapter,
   selectTask: selectAdventureTask,
   selectRoute: selectAdventureRoute,
+  selectParty: selectAdventureParty,
   startOperation: startAdventureOperation,
   queueDirective: queueAdventureDirective,
   enterStronghold: enterAdventureStronghold,
@@ -612,6 +613,7 @@ onBeforeUnmount(() => {
       @complete="completeAdventureChapter"
       @select-task="selectAdventureTask"
       @select-route="selectAdventureRoute"
+      @select-party="selectAdventureParty"
       @start-operation="startAdventureOperation"
       @queue-directive="queueAdventureDirective"
       @enter-stronghold="enterAdventureStronghold"

@@ -28,6 +28,8 @@ function campaign(overrides: Partial<CampaignView> = {}): CampaignView {
     preparationRouteId: '',
     operationRouteId: '',
     activeRouteNodeId: 'harbor.day1-map',
+      partyKeys: [],
+      availablePartyKeys: [],
     tasks: [{
       taskId: 'fog-rescue',
       regionId: 'fog-breakwater',
@@ -147,6 +149,7 @@ describe('campaign model', () => {
       effectUntil: '盖住尾音',
       evidence: 'after we dock',
       apLabel: '1 AP',
+      inParty: true,
     };
     expect(orderPreview(directive)).toEqual([
       {
@@ -164,6 +167,7 @@ describe('campaign model', () => {
     ]);
     expect(campaignCanQueue(campaign({
       phase: 'operation',
+      directives: [directive],
     }), 'serin-bell')).toBe(true);
   });
 

@@ -57,6 +57,39 @@ function run(
       preparationRouteId: 'ferryman',
       operationRouteId: '',
       activeRouteNodeId: 'harbor.depart',
+      partyKeys: ['lia', 'serin'],
+      availablePartyKeys: ['lia', 'serin'],
+      directives: [{
+        directiveId: 'lia-lamp',
+        companionKey: 'lia',
+        label: '莉娅 · 持灯',
+        commandText: 'Keep the lamp lit until we dock.',
+        commandMeaning: '让灯一直亮着，直到我们靠岸。',
+        timingLabel: '持续',
+        timings: ['until'],
+        cost: 1,
+        effectBefore: '灯提前熄灭。',
+        effectAfter: '灯没有照到前半程。',
+        effectUntil: '灯保持到跳板落下。',
+        evidence: 'Keep the light on until we dock.',
+        apLabel: '1 AP',
+        inParty: true,
+      }, {
+        directiveId: 'serin-bell',
+        companionKey: 'serin',
+        label: '瑟琳 · 对铃',
+        commandText: 'Ring the bell after we dock.',
+        commandMeaning: '靠岸之后再敲钟。',
+        timingLabel: '靠岸后',
+        timings: ['before', 'after'],
+        cost: 1,
+        effectBefore: '早响引来雾灵。',
+        effectAfter: '放下跳板。',
+        effectUntil: '盖住尾音。',
+        evidence: 'Ring after we dock.',
+        apLabel: '1 AP',
+        inParty: true,
+      }],
       tasks: [{
         taskId: 'fog-rescue',
         regionId: 'fog-breakwater',
@@ -95,21 +128,6 @@ function run(
         clues: ['bell-clear'],
         sourceText: 'Listen after the second ring.',
         sourceTranslation: '听第二下之后的尾音。',
-      }],
-      directives: [{
-        directiveId: 'serin-bell',
-        companionKey: 'serin',
-        label: '瑟琳 · 对铃',
-        commandText: 'Ring the bell after we dock.',
-        commandMeaning: '靠岸之后再敲钟。',
-        timingLabel: '靠岸后',
-        timings: ['before', 'after'],
-        cost: 1,
-        effectBefore: '早响引来雾灵。',
-        effectAfter: '放下跳板。',
-        effectUntil: '盖住尾音。',
-        evidence: 'Ring after we dock.',
-        apLabel: '1 AP',
       }],
       orders: [],
       incidence: '',
@@ -183,6 +201,19 @@ describe('CampaignStage', () => {
     expect(queue).toHaveBeenCalledWith('serin-bell', 'after');
     expect(root.textContent).toContain('早响引来雾灵。');
     expect(root.textContent).toContain('放下跳板。');
+  });
+
+  it('shows the two active party seats and emits a formation change', async () => {
+    const selectParty = vi.fn();
+    const root = mount(run('operation'), { onSelectParty: selectParty });
+    await nextTick();
+
+    expect(root.textContent).toContain('伙伴编队 · 两个出战席');
+    expect(root.textContent).toContain('Keep the lamp lit until we dock.');
+    [...root.querySelectorAll<HTMLButtonElement>('.formation-roster button')]
+      .find((candidate) => candidate.textContent?.includes('瑟琳'))!
+      .click();
+    expect(selectParty).toHaveBeenCalledWith(['lia']);
   });
 
   it('shows a changed report with the actual incidence and letter', async () => {

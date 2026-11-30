@@ -23,6 +23,8 @@ export function legacyCampaign(run: AdventureRunView): CampaignView {
     preparationRouteId: '',
     operationRouteId: '',
     activeRouteNodeId: run.currentNode.nodeId,
+    partyKeys: [],
+    availablePartyKeys: [],
     tasks: [],
     preparations: [],
     operations: [],

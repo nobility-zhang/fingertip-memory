@@ -76,6 +76,7 @@ const emit = defineEmits<{
   'session-changed': [session: SessionEnvelope];
   'select-task': [taskId: string];
   'select-route': [routeId: string];
+  'select-party': [partyKeys: string[]];
   'start-operation': [];
   'queue-directive': [
     directiveId: string,
@@ -427,6 +428,7 @@ onBeforeUnmount(() => {
         :reduce-motion="reduceMotion"
         @select-task="emit('select-task', $event)"
         @select-route="emit('select-route', $event)"
+        @select-party="emit('select-party', $event)"
         @start-operation="emit('start-operation')"
         @enter-steady="
           (showCampaign = false);

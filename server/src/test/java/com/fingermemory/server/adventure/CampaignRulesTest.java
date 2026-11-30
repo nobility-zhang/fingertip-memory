@@ -158,6 +158,31 @@ class CampaignRulesTest {
     }
 
     @Test
+    void formationSelectsTwoSeatsAndRejectsUnknownOrDuplicateCompanions() {
+        CampaignState state = CampaignRules.chooseTask(
+                campaign,
+                CampaignRules.start(campaign, "", ""),
+                "fog-rescue");
+        CampaignState party = CampaignRules.chooseParty(
+                campaign,
+                state,
+                List.of("serin"));
+        assertThat(party.partyKeys()).containsExactly("serin");
+        assertThatThrownBy(() -> CampaignRules.chooseParty(
+                campaign,
+                state,
+                List.of("serin", "serin")))
+                .isInstanceOf(CampaignRules.CampaignRuleException.class)
+                .hasMessageContaining("两个");
+        assertThatThrownBy(() -> CampaignRules.chooseParty(
+                campaign,
+                state,
+                List.of("unknown")))
+                .isInstanceOf(CampaignRules.CampaignRuleException.class)
+                .hasMessageContaining("名册");
+    }
+
+    @Test
     void selectsTheOperationBranchByRouteId() {
         CampaignState preparation = CampaignRules.choosePreparation(
                 campaign,

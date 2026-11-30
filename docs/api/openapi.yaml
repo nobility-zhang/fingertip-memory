@@ -1192,7 +1192,7 @@ components:
           type: string
           enum:
             [advance, choose, resolve-encounter, claim-reward, select-companion,
-             complete, begin-day, select-task, select-route, start-operation,
+             select-party, complete, begin-day, select-task, select-route, start-operation,
              enter-stronghold, queue-directive, finish-day, next-day, open-epilogue]
         choiceId:
           type: string
@@ -1218,6 +1218,12 @@ components:
         reportId:
           type: string
           maxLength: 128
+        partyKeys:
+          type: array
+          maxItems: 4
+          items:
+            type: string
+            maxLength: 128
     CampaignTask:
       type: object
       additionalProperties: false
@@ -1291,7 +1297,8 @@ components:
       additionalProperties: false
       required:
         [directiveId, companionKey, label, commandText, commandMeaning, timingLabel,
-         timings, cost, effectBefore, effectAfter, effectUntil, evidence, apLabel]
+         timings, cost, effectBefore, effectAfter, effectUntil, evidence, apLabel,
+         inParty]
       properties:
         directiveId:
           type: string
@@ -1322,6 +1329,8 @@ components:
           type: string
         apLabel:
           type: string
+        inParty:
+          type: boolean
     CampaignOrder:
       type: object
       additionalProperties: false
@@ -1388,6 +1397,7 @@ components:
         [rulesVersion, dayId, day, dayTitle, phase, briefing, preparationText,
          operationText, strongholdText, journalPlace, apMax, apUsed, apRemaining,
          selectedTaskId, preparationRouteId, operationRouteId, activeRouteNodeId,
+         partyKeys, availablePartyKeys,
          tasks, preparations, operations, directives, orders, incidence,
          endingId, endingTitle, letterText, letterTranslation, recollections, flags]
       properties:
@@ -1427,6 +1437,14 @@ components:
           type: string
         activeRouteNodeId:
           type: string
+        partyKeys:
+          type: array
+          items:
+            type: string
+        availablePartyKeys:
+          type: array
+          items:
+            type: string
         tasks:
           type: array
           items:

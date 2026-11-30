@@ -51,6 +51,7 @@ const props = withDefaults(
 const emit = defineEmits<{
   'select-task': [taskId: string];
   'select-route': [routeId: string];
+  'select-party': [partyKeys: string[]];
   'start-operation': [];
   'queue-directive': [
     directiveId: string,
@@ -82,14 +83,26 @@ const taskSignals = computed(() =>
   campaign.value.tasks.map((task) => taskSignal(task, campaign.value.flags)),
 );
 const activeCompanions = computed(() => {
-  const candidates = [
-    props.run.companionKey,
-    ...campaign.value.directives.map((directive) => directive.companionKey),
-  ];
+  const candidates = campaign.value.partyKeys.length > 0
+    ? campaign.value.partyKeys
+    : [props.run.companionKey];
   return [...new Set(candidates)]
     .map((key) => companionById.value[key])
     .filter((item): item is CompanionProfile => item !== undefined);
 });
+const partySeats = computed(() =>
+  campaign.value.partyKeys.length > 0
+    ? campaign.value.partyKeys
+    : campaign.value.directives
+        .map((directive) => directive.companionKey)
+        .filter((key, index, keys) => keys.indexOf(key) === index)
+        .slice(0, 2),
+);
+const rosterCompanions = computed(() =>
+  campaign.value.availablePartyKeys
+    .map((key) => companionById.value[key])
+    .filter((item): item is CompanionProfile => item !== undefined),
+);
 const readyOrders = computed(() =>
   campaign.value.orders.filter((order) => order.status === 'queued'),
 );
@@ -173,6 +186,22 @@ function queue(
 function finishDay(): void {
   const incidence = campaign.value.incidence || 'missed';
   emit('finish-day', incidence);
+}
+
+function toggleParty(companionKey: string): void {
+  if (props.busy) {
+    return;
+  }
+  const current = partySeats.value;
+  const next = current.includes(companionKey)
+    ? current.filter((key) => key !== companionKey)
+    : current.length >= 2
+      ? current
+      : [...current, companionKey];
+  if (next.length === 0) {
+    return;
+  }
+  emit('select-party', next);
 }
 </script>
 
@@ -360,10 +389,80 @@ function finishDay(): void {
       </section>
 
       <section
-        v-else-if="campaign.phase === 'operation'"
+        v-if="campaign.phase === 'operation'"
         class="campaign-operation"
         aria-labelledby="campaign-operation-title"
       >
+        <div class="campaign-formation" aria-labelledby="campaign-formation-title">
+          <div class="formation-heading">
+            <div>
+              <p class="campaign-kicker">伙伴编队 · 两个出战席</p>
+              <h2 id="campaign-formation-title">谁站在这一场，决定能说出哪句指令。</h2>
+            </div>
+            <span class="formation-count">{{ partySeats.length }}/2</span>
+          </div>
+          <div class="formation-seats" aria-label="当前出战席">
+            <button
+              v-for="seatIndex in 2"
+              :key="seatIndex"
+              type="button"
+              class="formation-seat"
+              :class="{ filled: partySeats[seatIndex - 1] !== undefined }"
+              :disabled="busy"
+              @click="
+                partySeats[seatIndex - 1] !== undefined
+                  ? toggleParty(partySeats[seatIndex - 1]!)
+                  : undefined
+              "
+            >
+              <CompanionPortrait
+                v-if="companionById[partySeats[seatIndex - 1] ?? '']"
+                :companion="companionById[partySeats[seatIndex - 1] ?? '']!"
+                expression="welcome"
+                :reduce-motion="reduceMotion"
+              />
+              <span v-else class="empty-seat">待命</span>
+              <strong>
+                {{
+                  companionById[partySeats[seatIndex - 1] ?? '']?.name
+                    ?? `出战席 ${seatIndex}`
+                }}
+              </strong>
+              <small>
+                {{
+                  campaign.directives.find((directive) =>
+                    directive.companionKey === partySeats[seatIndex - 1])
+                    ?.commandText
+                    ?? '本场没有已声明指令'
+                }}
+              </small>
+            </button>
+          </div>
+          <div class="formation-roster" aria-label="伙伴名册">
+            <button
+              v-for="candidate in rosterCompanions"
+              :key="candidate.id"
+              type="button"
+              :class="{ selected: partySeats.includes(candidate.id) }"
+              :aria-pressed="partySeats.includes(candidate.id)"
+              :disabled="busy"
+              @click="toggleParty(candidate.id)"
+            >
+              <strong>{{ candidate.name }}</strong>
+              <span>
+                {{
+                  campaign.directives.find((directive) =>
+                    directive.companionKey === candidate.id)
+                    ?.commandText
+                    ?? candidate.epithet
+                }}
+              </span>
+            </button>
+          </div>
+          <p class="campaign-hint">
+            未上场的伙伴不能执行本场指令；换下她会失去对应台词与指令，但主战席仍可继续。
+          </p>
+        </div>
         <aside class="campaign-route-map">
           <p class="campaign-kicker">任务地图 · {{ selectedTask?.title ?? '当前委托' }}</p>
           <h2 id="campaign-operation-title">{{ campaign.operationText }}</h2>

@@ -10,6 +10,7 @@ import java.util.Set;
 
 public final class CampaignRules {
     public static final int DAY_AP = 3;
+    public static final int MAX_PARTY_SIZE = 2;
     public static final Set<String> PHASES = Set.of(
             "title", "preparation", "operation", "stronghold", "report",
             "epilogue", "completed", "legacy");
@@ -139,7 +140,80 @@ public final class CampaignRules {
         return state
                 .selectedTask(taskId)
                 .selectedPreparation("")
+                .party(defaultParty(campaign, state.partyKeys(), taskId))
                 .directives(List.of(), DAY_AP);
+    }
+
+    public static List<String> defaultParty(
+            CampaignPackage campaign,
+            List<String> currentParty,
+            String taskId) {
+        if (!currentParty.isEmpty()) {
+            return currentParty;
+        }
+        List<String> defaults = new ArrayList<>();
+        for (CampaignPackage.Directive directive
+                : directivesForTask(campaign, taskId)) {
+            if (!defaults.contains(directive.companionKey())) {
+                defaults.add(directive.companionKey());
+            }
+        }
+        return List.copyOf(defaults);
+    }
+
+    public static List<String> partyCandidates(CampaignPackage campaign) {
+        List<String> candidates = new ArrayList<>();
+        for (CampaignPackage.Directive directive : campaign.directives()) {
+            if (!candidates.contains(directive.companionKey())) {
+                candidates.add(directive.companionKey());
+            }
+        }
+        return List.copyOf(candidates);
+    }
+
+    public static CampaignState chooseParty(
+            CampaignPackage campaign,
+            CampaignState state,
+            List<String> partyKeys) {
+        if (!Set.of("preparation", "operation").contains(state.phase())) {
+            throw new CampaignRuleException(
+                    "CAMPAIGN_PARTY_LOCKED",
+                    "编队只能在准备或未排指令的作战阶段调整");
+        }
+        if (partyKeys.size() > MAX_PARTY_SIZE) {
+            throw new CampaignRuleException(
+                    "CAMPAIGN_PARTY_TOO_LARGE",
+                    "出战席最多安排两名伙伴");
+        }
+        if (partyKeys.stream().distinct().count() != partyKeys.size()) {
+            throw new CampaignRuleException(
+                    "CAMPAIGN_PARTY_DUPLICATE",
+                    "同一伙伴不能占两个出战席");
+        }
+        Set<String> taskDirectives = new HashSet<>();
+        for (CampaignPackage.Directive directive
+                : directivesForTask(campaign, state.taskId())) {
+            taskDirectives.add(directive.companionKey());
+        }
+        for (String partyKey : partyKeys) {
+            if (!partyKey.equals("lia")
+                    && !partyKey.equals("serin")
+                    && !partyKey.equals("fina")
+                    && taskDirectives.stream().noneMatch(key -> key.equals(partyKey))) {
+                throw new CampaignRuleException(
+                        "CAMPAIGN_PARTY_UNKNOWN",
+                        "出战伙伴不在当前可用名册");
+            }
+            if (!state.taskId().isBlank()
+                    && !state.partyKeys().contains(partyKey)
+                    && !taskDirectives.contains(partyKey)
+                    && taskDirectives.size() < MAX_PARTY_SIZE) {
+                throw new CampaignRuleException(
+                        "CAMPAIGN_PARTY_NO_SKILL",
+                        "该伙伴在本场没有可用指令");
+            }
+        }
+        return state.party(partyKeys);
     }
 
     public static CampaignState choosePreparation(

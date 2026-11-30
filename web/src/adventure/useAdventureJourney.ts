@@ -61,6 +61,7 @@ export interface AdventureJourney {
   beginDay(): Promise<void>;
   selectTask(taskId: string): Promise<void>;
   selectRoute(routeId: string): Promise<void>;
+  selectParty(partyKeys: string[]): Promise<void>;
   startOperation(): Promise<void>;
   queueDirective(
     directiveId: string,
@@ -313,6 +314,7 @@ export function useAdventureJourney({
       | 'begin-day'
       | 'select-task'
       | 'select-route'
+      | 'select-party'
       | 'start-operation'
       | 'enter-stronghold'
       | 'queue-directive'
@@ -324,6 +326,7 @@ export function useAdventureJourney({
     companionKey?: string,
     extra: {
       routeId?: string;
+      partyKeys?: string[];
       directiveId?: string;
       timing?: 'before' | 'after' | 'until';
       incidence?: string;
@@ -348,6 +351,7 @@ export function useAdventureJourney({
         battleId ?? '',
         companionKey ?? '',
         extra.routeId ?? '',
+        (extra.partyKeys ?? []).join(','),
         extra.directiveId ?? '',
         extra.timing ?? '',
         extra.incidence ?? '',
@@ -475,6 +479,17 @@ export function useAdventureJourney({
     await submitAction('start-operation', 'start-operation');
   }
 
+  async function selectParty(partyKeys: string[]): Promise<void> {
+    await submitAction(
+      `select-party:${partyKeys.join(',')}`,
+      'select-party',
+      undefined,
+      undefined,
+      undefined,
+      { partyKeys },
+    );
+  }
+
   async function queueDirective(
     directiveId: string,
     timing: 'before' | 'after' | 'until',
@@ -575,6 +590,7 @@ export function useAdventureJourney({
     beginDay,
     selectTask,
     selectRoute,
+    selectParty,
     startOperation,
     queueDirective,
     enterStronghold,

@@ -423,6 +423,7 @@ export interface CampaignDirectiveView {
   effectUntil: string;
   evidence: string;
   apLabel: string;
+  inParty: boolean;
 }
 
 export interface CampaignOrderView {
@@ -479,6 +480,8 @@ export interface CampaignView {
   preparationRouteId: string;
   operationRouteId: string;
   activeRouteNodeId: string;
+  partyKeys: string[];
+  availablePartyKeys: string[];
   tasks: CampaignTaskView[];
   preparations: CampaignRouteView[];
   operations: CampaignRouteView[];
@@ -1097,6 +1100,7 @@ export interface AccountClient {
         | 'resolve-encounter'
         | 'claim-reward'
         | 'select-companion'
+        | 'select-party'
         | 'complete'
         | 'begin-day'
         | 'select-task'
@@ -1110,6 +1114,7 @@ export interface AccountClient {
       choiceId?: string;
       battleId?: string;
       companionKey?: string;
+      partyKeys?: string[];
       routeId?: string;
       directiveId?: string;
       timing?: 'before' | 'after' | 'until';
