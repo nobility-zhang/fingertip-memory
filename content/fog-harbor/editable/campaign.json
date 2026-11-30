@@ -1,0 +1,605 @@
+{
+  "schemaVersion": 1,
+  "rulesVersion": "campaign-v1",
+  "startNodeId": "harbor.title",
+  "days": [
+    {
+      "day": 1,
+      "title": "雾港来信",
+      "briefing": "夜潮将在钟声后翻涌。失踪的送信学徒、两封互相打架的便条，只为旅团留下一盏灯和一次走访的机会。",
+      "preparation": "潮汐退到码头石阶下。你可以先去问船夫辨认假铃，或跟莉娅登上灯塔，为雾里的船留一条能看见的路。",
+      "operation": "码头、外堤与灯塔小径同时隐进雾里。灯能照出船影，铃能传上外堤，但 tonight 只能由一条路线带队进入。",
+      "stronghold": "救回学徒后，旅店把潮气烘暖。今晚只有一次真正能留下影响的据点行动，其余对话只是阅读。",
+      "report": "港务钟慢了一拍。你怎样回答那封短讯，会决定明日哪一条邮路仍肯替旅团开门。",
+      "taskIds": [
+        "fog-rescue"
+      ],
+      "journalPlace": "暖灯旅店 · 港务桌",
+      "startNodeId": "harbor.depart",
+      "strongholdNodeId": "harbor.stronghold",
+      "finaleNodeId": "harbor.day3-finale",
+      "legacyNodeId": "harbor.title",
+      "campaignEnabled": true,
+      "variants": [
+        {
+          "preparationRoute": "ferryman",
+          "operationRoute": "breakwater",
+          "preparationText": "船夫把一枚磨薄的铜铃扣在你手心。他说真铃有一声尾音，假铃只会急着学前半下。",
+          "operationText": "外堤的雾被海风撕开一道窄口。你们能听清每一记铃，却看不见船身与浮标。",
+          "strongholdText": "学徒把半只杯柄敲在桌上。你们终于听懂她刚才在雾里重复的那段节奏。",
+          "reportText": "船夫把那枚铜铃挂回港务桌。明日邮站会承认你们辨出的信号，但 lighthouse 的灯油仍要另想办法。"
+        },
+        {
+          "preparationRoute": "lighthouse",
+          "operationRoute": "lighthouse-path",
+          "preparationText": "莉娅把备用灯芯缠在你腕上。灯塔看守说，雾里的船先看见光，才听得见声音。",
+          "operationText": "灯塔小径只容一人半侧身。你们能看见船影从雾里前移，却被浪声盖住了铃的尾音。",
+          "strongholdText": "学徒盯着你腕上没烧完的灯芯，说她在雾里一直朝这点暖光划。",
+          "reportText": "灯塔看守把灯芯灰扫进小盒。明日驿车会绕到灯塔取信，但邮站可能因此不肯借出快船。"
+        }
+      ]
+    },
+    {
+      "day": 2,
+      "title": "邮路与灯油",
+      "briefing": "第一封信已经落进信箱。灯塔缺灯油，邮站缺一名信使；两条委托都说明日只有一条船能按时出港。",
+      "preparation": "白天的港镇比雾夜更吵。你可以先替邮站分拣潮损信件，也可以陪瑟琳去灯塔检查最后一桶灯油。",
+      "operation": "邮车会经过外堤，补给船却停在旧码头。情报不是催促，而是让玩家看懂两条路各自会失去什么。",
+      "stronghold": "据点的灯比昨夜亮。学徒已经能自己写出第一封完整的英语短讯。",
+      "report": "第二封来信的抬头换了：`The mail boat leaves before the fog lifts.` 这次你不能再靠昨天的钟声。",
+      "taskIds": [
+        "post-road",
+        "lamp-oil"
+      ],
+      "journalPlace": "暖灯旅店 · 第二夜",
+      "startNodeId": "harbor.day2-map",
+      "strongholdNodeId": "harbor.day2-stronghold",
+      "finaleNodeId": "harbor.day2-letter",
+      "legacyNodeId": "harbor.day2-map",
+      "campaignEnabled": true,
+      "variants": [
+        {
+          "preparationRoute": "post-master",
+          "operationRoute": "mail-road",
+          "preparationText": "邮站站长把潮损的邮袋摊开。他说邮车若在雾起前离站，港务钟必须提前响。",
+          "operationText": "邮车沿外堤颠簸前行。你们在车尾听见铃，却看见灯塔尚未把跳板灯转向车道。",
+          "strongholdText": "站长把一枚没有拆封的邮封推给你，说这封信比委托本身更像回报。",
+          "reportText": "邮车赶在雾前抵达。灯油却留在仓里，下一夜的补给船要自己找路进港。"
+        },
+        {
+          "preparationRoute": "lamp-keeper",
+          "operationRoute": "oil-pier",
+          "preparationText": "灯塔看守把最后一桶灯油滚到门边。她说灯油够亮一夜，不够同时照邮车和补给船。",
+          "operationText": "旧码头的补给船比邮车慢半拍。你能看见灯，却听不到邮站给出的靠岸信号。",
+          "strongholdText": "看守留下那张油单，背面是给学徒的第一行英语练习。",
+          "reportText": "补给船借着灯靠岸。邮站因此记下一次迟到，明日的雾灵会比今天更早听见钟声。"
+        }
+      ]
+    },
+    {
+      "day": 3,
+      "title": "两艘船",
+      "briefing": "雾港只够同时照看一艘船。前两日留下的灯、铃与来信，决定你是先接邮船，还是先给补给船留出跳板。",
+      "preparation": "最后一份港务委托把两艘船的到达时间写在同一张纸上。读清 before 与 after，才能让两条线不互相撞上。",
+      "operation": "外堤与灯塔同时亮起错误的信号。玩家只有一次机会同时安排灯与铃，不能靠反复重开跳过时间。",
+      "stronghold": "港务钟终于对上潮汐。你们把三天的来信收在同一只木匣里。",
+      "report": "雾退后，港务站把写给旅团的原句留在桌上。战报不再只解释结果，而是把明天的门也打开。",
+      "taskIds": [
+        "two-ships"
+      ],
+      "journalPlace": "潮声旅店 · 归航",
+      "startNodeId": "harbor.day3-map",
+      "strongholdNodeId": "harbor.day3-stronghold",
+      "finaleNodeId": "harbor.day3-finale",
+      "legacyNodeId": "harbor.day3-finale",
+      "campaignEnabled": true,
+      "variants": [
+        {
+          "preparationRoute": "harbor-master",
+          "operationRoute": "both-ships",
+          "preparationText": "港务长把两枚不同颜色的信号牌放在桌上：先邮后补，或先补后邮。没有第三枚。",
+          "operationText": "两艘船在雾里交换了灯号。你必须在同一拍点认出哪艘船更需要一声 early 的铃。",
+          "strongholdText": "港务长没有夸奖，只把最后一封信推到灯下。",
+          "reportText": "两艘船都进了港，但只留下一条能为旅团长期开放的邮路。"
+        }
+      ]
+    }
+  ],
+  "tasks": [
+    {
+      "taskId": "fog-rescue",
+      "nodeId": "harbor.depart",
+      "regionId": "fog-breakwater",
+      "title": "雾中失踪的送信学徒",
+      "brief": "码头收到两封互相矛盾的船长便条：第一封要求靠岸后响铃，第二封提前在雾里摇响。找到真正的船，把她带回岸上。",
+      "deadline": "本日潮汐结束前",
+      "rewards": [
+        "学徒的短讯原句",
+        "莉娅的首夜灯事件",
+        "瑟琳的辨声回忆"
+      ],
+      "missed": [
+        "外堤会多封两天",
+        "邮站的快船会改走南湾"
+      ],
+      "sourceText": "Ring the bell after we dock.",
+      "sourceTranslation": "靠岸之后再敲钟。",
+      "preparationCost": 1,
+      "operationCost": 2,
+      "recommendedFlag": "",
+      "requiresFlag": "",
+      "excludesFlag": "",
+      "mapDelta": "成功救回后，明日地图同时展开邮路与灯油两条委托。",
+      "unusedMessage": "你没有去码头。雾里的人今晚只能自己数钟声。"
+    },
+    {
+      "taskId": "post-road",
+      "nodeId": "harbor.day2-map",
+      "regionId": "town-mail",
+      "title": "潮损邮袋的最后一班邮车",
+      "brief": "邮车必须在雾前离站。读懂 early 与 dock 的差别，决定你在车道转弯前还是跳板落下后响铃。",
+      "deadline": "雾升起前",
+      "rewards": [
+        "一张未拆的私人邮封",
+        "邮站站长的据点事件"
+      ],
+      "missed": [
+        "南湾的联络点会失去本周邮路"
+      ],
+      "sourceText": "Ring once before we dock. The keeper needs time to open the gate.",
+      "sourceTranslation": "靠岸之前敲一次钟。守门人需要时间打开闸门。",
+      "preparationCost": 1,
+      "operationCost": 2,
+      "recommendedFlag": "",
+      "requiresFlag": "",
+      "excludesFlag": "",
+      "mapDelta": "邮车过关后，第三日会多出一封能改变两船次序的港务回信。",
+      "unusedMessage": "邮车见港务钟没有提前响，自己绕开了南湾的泥路。"
+    },
+    {
+      "taskId": "lamp-oil",
+      "nodeId": "harbor.day2-map",
+      "regionId": "lighthouse-path",
+      "title": "最后一桶灯油",
+      "brief": "灯油只够亮一夜。补给船需要灯塔提前转向，邮车则需要邮站闸门。选择照亮哪一个，就会失去另一条路的便利。",
+      "deadline": "第二桶油见底前",
+      "rewards": [
+        "灯塔看守的英语便笺",
+        "补给船的返航口信"
+      ],
+      "missed": [
+        "补给船要借外堤的旧灯靠岸"
+      ],
+      "sourceText": "Keep the light on until the supply boat is safe.",
+      "sourceTranslation": "让灯一直亮着，直到补给船安全。",
+      "preparationCost": 1,
+      "operationCost": 2,
+      "recommendedFlag": "",
+      "requiresFlag": "",
+      "excludesFlag": "",
+      "mapDelta": "灯油送回后，第三日补给船会提供更稳的跳板，但邮站记下一次迟到。",
+      "unusedMessage": "灯油留在门边，灯塔只点着最小的航标灯。"
+    },
+    {
+      "taskId": "two-ships",
+      "nodeId": "harbor.day3-map",
+      "regionId": "twin-ships",
+      "title": "同一片雾里的两艘船",
+      "brief": "邮船与补给船同时进入信号范围。前两日的灯、铃与来信决定哪一艘先获得安全接应，不能让两艘船听错同一声钟。",
+      "deadline": "退潮只剩一次",
+      "rewards": [
+        "港务站最终回信",
+        "两只船共同留下的星灯纪念"
+      ],
+      "missed": [
+        "港务站会关闭夜航一周"
+      ],
+      "sourceText": "Ring after the mail boat docks. Keep the lamp on until the supply boat is safe.",
+      "sourceTranslation": "邮船靠岸后敲钟；让灯一直亮到补给船安全。",
+      "preparationCost": 1,
+      "operationCost": 2,
+      "recommendedFlag": "",
+      "requiresFlag": "",
+      "excludesFlag": "",
+      "mapDelta": "完成当日即可收到结局回信与回忆册记录。",
+      "unusedMessage": "两艘船在雾里错过彼此的信号，港务站关闭了夜航。"
+    }
+  ],
+  "routes": [
+    {
+      "routeId": "ferryman",
+      "nodeId": "harbor.prepare-ferryman",
+      "parentNodeId": "harbor.day1-map",
+      "taskId": "fog-rescue",
+      "label": "去旧码头问船夫 · 获得一次辨声",
+      "hint": "船夫分得清真铃与假铃。外堤路线听得清，却看不见船影。",
+      "sourceText": "A real bell has one extra note after the second ring.",
+      "sourceTranslation": "真铃在第二下之后还有一个尾音。",
+      "cost": 1,
+      "clues": [
+        "fake-bell",
+        "free-listen"
+      ],
+      "arrivalNodeId": "harbor.prepare-ferryman",
+      "nextNodeId": "harbor.prepare-ferryman",
+      "nextNodeIdAfter": "",
+      "kind": "preparation",
+      "terminal": false
+    },
+    {
+      "routeId": "lighthouse",
+      "nodeId": "harbor.prepare-lighthouse",
+      "parentNodeId": "harbor.day1-map",
+      "taskId": "fog-rescue",
+      "label": "跟莉娅去灯塔 · 备用灯芯与小女孩的恐惧",
+      "hint": "灯能照见船影。小径听不清铃尾，却多亮一轮。",
+      "sourceText": "Keep the light on until we dock.",
+      "sourceTranslation": "让灯一直亮着，直到我们靠岸。",
+      "cost": 1,
+      "clues": [
+        "spare-wick",
+        "child-afraid-dark"
+      ],
+      "arrivalNodeId": "harbor.prepare-lighthouse",
+      "nextNodeId": "harbor.prepare-lighthouse",
+      "nextNodeIdAfter": "",
+      "kind": "preparation",
+      "terminal": false
+    },
+    {
+      "routeId": "breakwater",
+      "nodeId": "harbor.breakwater-wait",
+      "parentNodeId": "harbor.depart",
+      "taskId": "fog-rescue",
+      "label": "先走外堤 · 听得清铃，看不见船",
+      "hint": "能分辨真假铃，但需要提前安排灯。",
+      "sourceText": "Listen for one extra note after the second ring.",
+      "sourceTranslation": "听第二下之后多出来的尾音。",
+      "cost": 1,
+      "clues": [
+        "bell-clear",
+        "ship-blind"
+      ],
+      "arrivalNodeId": "harbor.breakwater-wait",
+      "nextNodeId": "harbor.breakwater-encounter",
+      "nextNodeIdAfter": "",
+      "kind": "operation",
+      "terminal": false
+    },
+    {
+      "routeId": "lighthouse-path",
+      "nodeId": "harbor.lighthouse-wait",
+      "parentNodeId": "harbor.depart",
+      "taskId": "fog-rescue",
+      "label": "先登灯塔小径 · 看得见船，听不清铃",
+      "hint": "能看见船影，但铃尾被浪声吞掉。",
+      "sourceText": "We can see the ferry before we hear the bell.",
+      "sourceTranslation": "在听见铃以前，我们就看见渡船了。",
+      "cost": 1,
+      "clues": [
+        "ship-clear",
+        "bell-blind"
+      ],
+      "arrivalNodeId": "harbor.lighthouse-wait",
+      "nextNodeId": "harbor.lighthouse-encounter",
+      "nextNodeIdAfter": "",
+      "kind": "operation",
+      "terminal": false
+    },
+    {
+      "routeId": "post-master",
+      "nodeId": "harbor.day2-prepare-post",
+      "parentNodeId": "harbor.day2-map",
+      "taskId": "post-road",
+      "label": "替邮站分拣潮损邮件",
+      "hint": "站长的信说：邮车要在雾前离开。",
+      "sourceText": "The mail boat leaves before the fog lifts.",
+      "sourceTranslation": "邮船在雾散之前离开。",
+      "cost": 1,
+      "clues": [
+        "gate-timing",
+        "early-bell"
+      ],
+      "arrivalNodeId": "harbor.day2-prepare-post",
+      "nextNodeId": "harbor.day2-prepare-post",
+      "nextNodeIdAfter": "",
+      "kind": "preparation",
+      "terminal": false
+    },
+    {
+      "routeId": "lamp-keeper",
+      "nodeId": "harbor.day2-prepare-lamp",
+      "parentNodeId": "harbor.day2-map",
+      "taskId": "lamp-oil",
+      "label": "陪瑟琳检查最后一桶灯油",
+      "hint": "看守提醒：灯亮到补给船安全为止。",
+      "sourceText": "Keep the light on until the supply boat is safe.",
+      "sourceTranslation": "让灯一直亮着，直到补给船安全。",
+      "cost": 1,
+      "clues": [
+        "until-safe",
+        "oil-short"
+      ],
+      "arrivalNodeId": "harbor.day2-prepare-lamp",
+      "nextNodeId": "harbor.day2-prepare-lamp",
+      "nextNodeIdAfter": "",
+      "kind": "preparation",
+      "terminal": false
+    },
+    {
+      "routeId": "mail-road",
+      "nodeId": "harbor.mail-wait",
+      "parentNodeId": "harbor.day2-route-fork",
+      "taskId": "post-road",
+      "label": "沿邮车车道去外堤",
+      "hint": "站长的原句已把 before 写在闸门之前。",
+      "sourceText": "Ring once before we dock.",
+      "sourceTranslation": "靠岸之前敲一次钟。",
+      "cost": 1,
+      "clues": [
+        "gate-needs-time"
+      ],
+      "arrivalNodeId": "harbor.mail-wait",
+      "nextNodeId": "harbor.mail-bell",
+      "nextNodeIdAfter": "",
+      "kind": "operation",
+      "terminal": false
+    },
+    {
+      "routeId": "oil-pier",
+      "nodeId": "harbor.oil-wait",
+      "parentNodeId": "harbor.day2-route-fork",
+      "taskId": "lamp-oil",
+      "label": "去旧码头接补给船",
+      "hint": "灯塔要一直亮到补给船安全，而不是某一记钟声。",
+      "sourceText": "The lamp stays on until the boat is safe.",
+      "sourceTranslation": "灯会一直亮着，直到船安全。",
+      "cost": 1,
+      "clues": [
+        "until-arrival"
+      ],
+      "arrivalNodeId": "harbor.oil-wait",
+      "nextNodeId": "harbor.oil-bell",
+      "nextNodeIdAfter": "",
+      "kind": "operation",
+      "terminal": false
+    },
+    {
+      "routeId": "harbor-master",
+      "nodeId": "harbor.day3-prepare",
+      "parentNodeId": "harbor.day3-map",
+      "taskId": "two-ships",
+      "label": "把两艘船的到达时间写在港务桌上",
+      "hint": "同一句话可以让两艘船互相听见；先读清主语。",
+      "sourceText": "Ring after the mail boat docks. Keep the lamp on until the supply boat is safe.",
+      "sourceTranslation": "邮船靠岸之后敲钟；让灯一直亮到补给船安全。",
+      "cost": 1,
+      "clues": [
+        "two-ship-order"
+      ],
+      "arrivalNodeId": "harbor.day3-prepare",
+      "nextNodeId": "harbor.day3-prepare",
+      "nextNodeIdAfter": "",
+      "kind": "preparation",
+      "terminal": false
+    },
+    {
+      "routeId": "both-ships",
+      "nodeId": "harbor.two-ships-wait",
+      "parentNodeId": "harbor.day3-route-fork",
+      "taskId": "two-ships",
+      "label": "同时接应邮船与补给船",
+      "hint": "灯负责补给船的整个靠岸过程，铃只负责邮船的靠岸之后。",
+      "sourceText": "Ring after the mail boat docks. Keep the lamp on until the supply boat is safe.",
+      "sourceTranslation": "邮船靠岸后敲钟；让灯一直亮到补给船安全。",
+      "cost": 1,
+      "clues": [
+        "both-right"
+      ],
+      "arrivalNodeId": "harbor.two-ships-wait",
+      "nextNodeId": "harbor.final-encounter",
+      "nextNodeIdAfter": "",
+      "kind": "operation",
+      "terminal": false
+    }
+  ],
+  "directives": [
+    {
+      "directiveId": "lia-lamp",
+      "taskId": "fog-rescue",
+      "companionKey": "lia",
+      "label": "莉娅 · 守住灯",
+      "commandText": "Keep the lamp lit until we dock.",
+      "commandMeaning": "让灯一直亮着，直到我们靠岸。",
+      "timingLabel": "灯要持续到靠岸",
+      "timings": [
+        "until"
+      ],
+      "cost": 1,
+      "effectBefore": "灯在船未靠近时先暗了，小船停在浮标外。",
+      "effectAfter": "灯在靠岸后仍亮着，但前半程没有照到船影。",
+      "effectUntil": "灯保持到跳板落下，船影在雾中前移一格。",
+      "failureText": "灯提前熄灭，小船在浮标处停下，需要补救。",
+      "correctionText": "伙伴指出 until 指的不是铃响，而是靠岸。",
+      "bonusBefore": 0,
+      "bonusAfter": 2,
+      "bonusUntil": 6,
+      "requiredRouteId": "lighthouse",
+      "requiredFlag": "",
+      "evidence": "Keep the light on until we dock.",
+      "apLabel": "持灯 · 1 AP"
+    },
+    {
+      "directiveId": "serin-bell",
+      "taskId": "fog-rescue",
+      "companionKey": "serin",
+      "label": "瑟琳 · 对铃",
+      "commandText": "Ring the bell after we dock.",
+      "commandMeaning": "靠岸之后再敲钟。",
+      "timingLabel": "钟声要等靠岸",
+      "timings": [
+        "before",
+        "after"
+      ],
+      "cost": 1,
+      "effectBefore": "早响引来雾灵，船身前移受阻。",
+      "effectAfter": "船先靠岸，铃后响，码头放下跳板。",
+      "effectUntil": "持续摇铃会盖住船长便条的尾音，信号失去区分度。",
+      "failureText": "钟声早了一步，雾灵靠近船身。",
+      "correctionText": "after 把铃放在靠岸之后；before 语法正确，但会被雾灵视为伪信号。",
+      "bonusBefore": -2,
+      "bonusAfter": 4,
+      "bonusUntil": 0,
+      "requiredRouteId": "ferryman",
+      "requiredFlag": "",
+      "evidence": "Ring the bell after we dock.",
+      "apLabel": "摇铃 · 1 AP"
+    },
+    {
+      "directiveId": "serin-early-bell",
+      "taskId": "post-road",
+      "companionKey": "serin",
+      "label": "瑟琳 · 提前开闸",
+      "commandText": "Ring once before we dock.",
+      "commandMeaning": "靠岸之前敲一次钟。",
+      "timingLabel": "闸门需要提前",
+      "timings": [
+        "before",
+        "after"
+      ],
+      "cost": 1,
+      "effectBefore": "守门人听见钟，提前拉开闸门。",
+      "effectAfter": "邮车靠岸后才响，闸门来不及打开。",
+      "effectUntil": "持续敲钟会让守门人误以为有两辆邮车。",
+      "failureText": "铃响得太迟，邮车在闸门前停了半拍。",
+      "correctionText": "邮站便条换了主语和时机：这次 before 才是对的。",
+      "bonusBefore": 4,
+      "bonusAfter": -2,
+      "bonusUntil": 0,
+      "requiredRouteId": "",
+      "requiredFlag": "",
+      "evidence": "Ring once before we dock. The keeper needs time to open the gate.",
+      "apLabel": "开闸 · 1 AP"
+    },
+    {
+      "directiveId": "lia-oil",
+      "taskId": "lamp-oil",
+      "companionKey": "lia",
+      "label": "莉娅 · 留灯到安全",
+      "commandText": "Keep the light on until the supply boat is safe.",
+      "commandMeaning": "让灯一直亮着，直到补给船安全。",
+      "timingLabel": "亮到补给船安全",
+      "timings": [
+        "until"
+      ],
+      "cost": 1,
+      "effectBefore": "灯在船到达前熄灭，码头只剩航标余光。",
+      "effectAfter": "船已靠岸才点亮，卸货没有足够的照明。",
+      "effectUntil": "灯亮到补给船安全靠岸，卸货可以开始。",
+      "failureText": "灯提前灭了，补给船只好等下一轮潮水。",
+      "correctionText": "until 后面接的是补给船安全，而不是灯油用到最后一滴。",
+      "bonusBefore": 0,
+      "bonusAfter": 0,
+      "bonusUntil": 5,
+      "requiredRouteId": "lamp-keeper",
+      "requiredFlag": "",
+      "evidence": "Keep the light on until the supply boat is safe.",
+      "apLabel": "续灯 · 1 AP"
+    },
+    {
+      "directiveId": "final-two-signals",
+      "taskId": "two-ships",
+      "companionKey": "lia",
+      "label": "旅团 · 两船信号",
+      "commandText": "Ring after the mail boat docks. Keep the lamp on until the supply boat is safe.",
+      "commandMeaning": "邮船靠岸后敲钟；让灯一直亮到补给船安全。",
+      "timingLabel": "先认船，再定铃与灯",
+      "timings": [
+        "before",
+        "after",
+        "until"
+      ],
+      "cost": 1,
+      "effectBefore": "铃在邮船靠岸前响，雾灵把补给船引向假灯。",
+      "effectAfter": "铃在邮船靠岸后响，但灯已提前熄灭，补给船停在浮标外。",
+      "effectUntil": "邮船靠岸后响铃，灯亮到补给船安全，两船各得接应。",
+      "failureText": "两艘船听见了同一个错信号，港务站关闭夜航。",
+      "correctionText": "铃只回答邮船，灯只负责补给船；两个时机不能互换。",
+      "bonusBefore": -2,
+      "bonusAfter": 2,
+      "bonusUntil": 8,
+      "requiredRouteId": "harbor-master",
+      "requiredFlag": "",
+      "evidence": "Ring after the mail boat docks. Keep the lamp on until the supply boat is safe.",
+      "apLabel": "双信号 · 1 AP"
+    }
+  ],
+  "reports": [
+    {
+      "lineId": "breakwater-after",
+      "preparationRoute": "ferryman",
+      "operationRoute": "breakwater",
+      "incidence": "docked",
+      "sourceText": "We saw your light before we reached the pier.",
+      "sourceTranslation": "在到达码头之前，我们看见了你的灯。",
+      "speaker": "学徒",
+      "text": "学徒说，她在雾里先听见钟，再看见跳板。那一声 after 把两艘船分开了。"
+    },
+    {
+      "lineId": "lighthouse-after",
+      "preparationRoute": "lighthouse",
+      "operationRoute": "lighthouse-path",
+      "incidence": "docked",
+      "sourceText": "We saw your light before we reached the pier.",
+      "sourceTranslation": "在到达码头之前，我们看见了你的灯。",
+      "speaker": "莉娅",
+      "text": "莉娅把灯芯压回盒里。船影先靠岸，铃才回答；她第一次说这句英语不是照着纸念的。"
+    },
+    {
+      "lineId": "early-bell",
+      "preparationRoute": "*",
+      "operationRoute": "*",
+      "incidence": "early",
+      "sourceText": "The bell came before the boat.",
+      "sourceTranslation": "钟声在船之前到了。",
+      "speaker": "瑟琳",
+      "text": "瑟琳把早响的那一下圈起来。错不在语法，在 before 与 after 把船和码头弄反了。"
+    },
+    {
+      "lineId": "missed",
+      "preparationRoute": "*",
+      "operationRoute": "*",
+      "incidence": "missed",
+      "sourceText": "We waited for a signal that never came.",
+      "sourceTranslation": "我们等着一个始终没有来的信号。",
+      "speaker": "港务长",
+      "text": "港务长把未拆的便条推回桌边。没有执行指令也是一种选择，海面照常把后果送回来。"
+    }
+  ],
+  "epilogues": [
+    {
+      "endingId": "harbor-open",
+      "title": "雾后仍有回信",
+      "text": "两艘船都安全进港。旅团没有背下整句，只把 before、after、until 留在这片潮声里。",
+      "letterText": "The fog lifts. The pier is open. We will wait for your next letter.",
+      "letterTranslation": "雾散了，码头开放。我们会等你的下一封信。",
+      "recollectionIds": [
+        "harbor-open-letter"
+      ]
+    },
+    {
+      "endingId": "harbor-closed",
+      "title": "关上的夜航",
+      "text": "港务站收起两盏航标灯。旅团保住了人，却没能让两艘船在同一片雾里彼此看见。",
+      "letterText": "The gate is closed tonight. Read the sender before you ring.",
+      "letterTranslation": "今晚闸门关闭。摇铃之前，先读清发信人。",
+      "recollectionIds": [
+        "harbor-closed-letter"
+      ]
+    }
+  ],
+  "capabilities": {
+    "days": 3,
+    "directiveTimings": 3
+  }
+}

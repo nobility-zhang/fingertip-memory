@@ -1,0 +1,13 @@
+wordKey	term	meaning	acceptedAnswers	hints
+dock	dock	靠岸；码头	["dock","docked"]	["船靠上码头"]
+bell	bell	钟；铃	["bell"]	["雾里区分真假铃声"]
+lamp	lamp	灯	["lamp","light","lantern"]	["灯塔与外堤共用的信号"]
+before	before	在……之前	["before"]	["早于跳板落下"]
+after	after	在……之后	["after"]	["晚于另一件事"]
+until	until	一直到……为止	["until"]	["持续到某个终点"]
+ferry	ferry	渡船	["ferry","ferryboat"]	["港口的短程船"]
+pier	pier	码头；长堤	["pier","dock"]	["靠岸的地方"]
+gate	gate	闸门	["gate"]	["邮站守门人的闸"]
+light	light	灯光	["light","lamp"]	["雾中可见的信号"]
+mail	mail	邮件	["mail"]	["邮站与邮车"]
+safe	safe	安全的	["safe"]	["until 的终点"]

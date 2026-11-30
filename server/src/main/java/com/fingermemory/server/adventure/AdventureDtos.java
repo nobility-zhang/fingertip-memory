@@ -31,11 +31,119 @@ public final class AdventureDtos {
     public record ActionRequest(
             @Min(0) long expectedVersion,
             @NotBlank
-            @Pattern(regexp = "^(advance|choose|resolve-encounter|claim-reward|select-companion|complete)$")
+            @Pattern(regexp = "^(advance|choose|resolve-encounter|claim-reward|select-companion|complete|begin-day|select-task|select-route|start-operation|enter-stronghold|queue-directive|finish-day|next-day|open-epilogue)$")
             String action,
             @Size(max = 128) String choiceId,
             @Size(max = 36) String battleId,
-            @Size(max = 128) String companionKey) {
+            @Size(max = 128) String companionKey,
+            @Size(max = 128) String routeId,
+            @Size(max = 128) String directiveId,
+            @Size(max = 16) String timing,
+            @Size(max = 128) String incidence,
+            @Size(max = 128) String reportId) {
+    }
+
+    public record CampaignDirectiveView(
+            String directiveId,
+            String companionKey,
+            String label,
+            String commandText,
+            String commandMeaning,
+            String timingLabel,
+            List<String> timings,
+            int cost,
+            String effectBefore,
+            String effectAfter,
+            String effectUntil,
+            String evidence,
+            String apLabel) {
+    }
+
+    public record CampaignRouteView(
+            String routeId,
+            String nodeId,
+            String label,
+            String hint,
+            String kind,
+            int cost,
+            List<String> clues) {
+    }
+
+    public record CampaignTaskView(
+            String taskId,
+            String regionId,
+            String title,
+            String brief,
+            String deadline,
+            List<String> rewards,
+            List<String> missed,
+            String sourceText,
+            String sourceTranslation,
+            int preparationCost,
+            int operationCost,
+            String recommendedFlag,
+            String mapDelta,
+            boolean available,
+            String unavailableReason) {
+    }
+
+    public record CampaignReport(
+            String reportId,
+            int day,
+            String taskId,
+            String preparationRouteId,
+            String operationRouteId,
+            String incidence,
+            String sourceText,
+            String sourceTranslation,
+            String letterText,
+            String letterTranslation,
+            List<String> effects,
+            List<String> missed,
+            String nextDayTaskId,
+            String nextDayPreview) {
+    }
+
+    public record CampaignView(
+            String rulesVersion,
+            String dayId,
+            int day,
+            String dayTitle,
+            String phase,
+            String briefing,
+            String preparationText,
+            String operationText,
+            String strongholdText,
+            String journalPlace,
+            int apMax,
+            int apUsed,
+            int apRemaining,
+            String selectedTaskId,
+            String preparationRouteId,
+            String operationRouteId,
+            String activeRouteNodeId,
+            List<CampaignTaskView> tasks,
+            List<CampaignRouteView> preparations,
+            List<CampaignRouteView> operations,
+            List<CampaignDirectiveView> directives,
+            List<AdventureDtos.CampaignOrderView> orders,
+            String incidence,
+            CampaignReport report,
+            String endingId,
+            String endingTitle,
+            String letterText,
+            String letterTranslation,
+            List<String> recollections,
+            List<String> flags) {
+    }
+
+    public record CampaignOrderView(
+            String directiveId,
+            String timing,
+            int cost,
+            String status,
+            int appliedTurn,
+            String resultText) {
     }
 
     public record Choice(
@@ -150,6 +258,7 @@ public final class AdventureDtos {
             List<Scene> scenes,
             String sourceCompletionId,
             RewardOffer rewardOffer,
+            CampaignView campaign,
             Map<String, Boolean> flags,
             long createdAtMs,
             long updatedAtMs) {

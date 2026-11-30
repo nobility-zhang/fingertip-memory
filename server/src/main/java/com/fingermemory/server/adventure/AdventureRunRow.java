@@ -18,6 +18,7 @@ public record AdventureRunRow(
         String sourceCompletionId,
         long runVersion,
         String flagsJson,
+        String campaignJson,
         String deckJson,
         String battleId,
         long createdAtMs,

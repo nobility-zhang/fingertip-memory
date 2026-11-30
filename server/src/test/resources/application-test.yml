@@ -18,4 +18,4 @@ app:
     register-attempts-per-minute: 100
   content:
     package-root: ${java.io.tmpdir}/finger-memory-content-test
-    engine-version: 0.3.0
+    engine-version: 0.4.0

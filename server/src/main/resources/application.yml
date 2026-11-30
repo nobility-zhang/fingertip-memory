@@ -66,4 +66,4 @@ app:
     request-timeout-ms: ${FSRS_REQUEST_TIMEOUT_MS:1500}
   content:
     package-root: ${CONTENT_PACKAGE_ROOT:./.local/content-packages}
-    engine-version: ${CONTENT_ENGINE_VERSION:0.3.0}
+    engine-version: ${CONTENT_ENGINE_VERSION:0.4.0}

@@ -1,0 +1,896 @@
+{
+  "chapters": [
+    {
+      "chapterId": "fog-day-1",
+      "title": "雾港来信 · 第一夜",
+      "nodes": [
+        {
+          "nodeId": "harbor.title",
+          "type": "dialogue",
+          "speaker": "旁白",
+          "title": "星灯旅团 · 雾港来信",
+          "sceneId": "inn-warm-lantern",
+          "text": "港务钟敲到第三下时，暖灯旅店的窗被海雾贴住。桌上有两封字迹相同、意思相反的便条。",
+          "lines": [
+            {
+              "lineId": "harbor-title-001",
+              "speaker": "narration",
+              "text": "港务钟敲到第三下时，暖灯旅店的窗被海雾贴住。今晚的潮水只够带回一艘船。",
+              "stage": {
+                "sceneId": "inn-warm-lantern",
+                "focus": "narration",
+                "light": "window-bell"
+              },
+              "sound": "bell"
+            },
+            {
+              "lineId": "harbor-title-002",
+              "speaker": "lia",
+              "portraitCharacterId": "lia",
+              "text": "莉娅把一只只剩半个手柄的杯子放在桌角。走失的送信学徒今晚会随渡船回来。",
+              "stage": {
+                "sceneId": "inn-warm-lantern",
+                "focus": "lia",
+                "lia": "right",
+                "serin": "left",
+                "light": "window-lamp"
+              }
+            },
+            {
+              "lineId": "harbor-title-003",
+              "speaker": "serin",
+              "portraitCharacterId": "serin",
+              "text": "瑟琳摊开两封便条：一封写 `Ring the bell after we dock.`，另一封却在“靠岸前”摇铃。",
+              "stage": {
+                "sceneId": "inn-warm-lantern",
+                "focus": "serin",
+                "lia": "right",
+                "serin": "left",
+                "prop": "map"
+              }
+            }
+          ],
+          "nextNodeId": "harbor.intro-choice"
+        },
+        {
+          "nodeId": "harbor.intro-choice",
+          "type": "choice",
+          "title": "第一封船长便条",
+          "sceneId": "inn-warm-lantern",
+          "text": "便条上只有一句：`Ring the bell after we dock.` 莉娅望向空码头：“那刚才是谁摇的？”",
+          "choices": [
+            {
+              "choiceId": "read-second-note",
+              "label": "点开第二封口信 · 记录两处不一致的来源",
+              "targetNodeId": "harbor.second-note"
+            },
+            {
+              "choiceId": "start-journey",
+              "label": "先把两张便条一起带上征程",
+              "targetNodeId": "harbor.second-note"
+            }
+          ]
+        },
+        {
+          "nodeId": "harbor.second-note",
+          "type": "explore",
+          "title": "第二封口信",
+          "sceneId": "inn-warm-lantern",
+          "text": "第二封口信没有抬头，只说 `Ring once before we dock.`。瑟琳在页角标出：它提到的船是邮船，不是渡船。",
+          "lines": [
+            {
+              "lineId": "harbor-note-004",
+              "speaker": "serin",
+              "portraitCharacterId": "serin",
+              "text": "第二封没有落款，只说 `Ring once before we dock.`。发信人不是渡船的船长。",
+              "stage": {
+                "sceneId": "inn-warm-lantern",
+                "focus": "serin",
+                "lia": "right",
+                "serin": "left",
+                "prop": "map"
+              }
+            },
+            {
+              "lineId": "harbor-note-005",
+              "speaker": "lia",
+              "portraitCharacterId": "lia",
+              "text": "莉娅把第一封便条压在灯座下。她说，读清是谁在说话，比记住整句更难。",
+              "stage": {
+                "sceneId": "inn-warm-lantern",
+                "focus": "lia",
+                "lia": "right",
+                "serin": "left",
+                "light": "window-lamp"
+              }
+            }
+          ],
+          "nextNodeId": "harbor.first-captain-note"
+        },
+        {
+          "nodeId": "harbor.first-captain-note",
+          "type": "dialogue",
+          "title": "读清靠岸的时机",
+          "speaker": "瑟琳",
+          "sceneId": "inn-warm-lantern",
+          "text": "`after` 在靠岸之后，`before` 在靠岸之前。今夜的潮水会让两种命令都“可用”，但只有一种会迎来真正的渡船。",
+          "lines": [
+            {
+              "lineId": "harbor-captain-006",
+              "speaker": "serin",
+              "portraitCharacterId": "serin",
+              "text": "`after` 把钟声放在靠岸之后。早响会引来雾灵，晚响才会让码头放下跳板。",
+              "stage": {
+                "sceneId": "inn-warm-lantern",
+                "focus": "serin",
+                "lia": "right",
+                "serin": "left",
+                "prop": "red-string"
+              },
+              "sound": "paper"
+            },
+            {
+              "lineId": "harbor-captain-007",
+              "speaker": "lia",
+              "portraitCharacterId": "lia",
+              "text": "莉娅把半只杯柄握进掌心。她说，读懂“离港”和“靠岸”指的是哪艘船，才知道为什么不能提前摇铃。",
+              "stage": {
+                "sceneId": "inn-warm-lantern",
+                "focus": "lia",
+                "lia": "right",
+                "serin": "left",
+                "light": "window-lamp"
+              }
+            }
+          ],
+          "nextNodeId": "harbor.day1-map"
+        },
+        {
+          "nodeId": "harbor.day1-map",
+          "type": "dialogue",
+          "title": "作战桌 · 雾港外堤",
+          "sceneId": "coast-beach",
+          "text": "雾把地图分成几个地区。先接取今日委托，再沿任务地图去分路；确认后，今晚的目标就会固定。",
+          "speaker": "旁白",
+          "nextNodeId": "harbor.depart"
+        },
+        {
+          "nodeId": "harbor.prepare-ferryman",
+          "type": "dialogue",
+          "title": "旧码头的船夫",
+          "speaker": "船夫",
+          "sceneId": "coast-tidepools",
+          "text": "船夫把一枚磨薄的铜铃扣在你手心。真铃有一声尾音，假铃只会急着学前半下。外堤听得清，但看不见船影。",
+          "lines": [
+            {
+              "lineId": "harbor-ferryman-001",
+              "speaker": "船夫",
+              "text": "“真铃在第二下之后还有一个尾音。假铃不会留。” 他把铜铃递来，算作今夜一次免费的辨声。",
+              "stage": {
+                "sceneId": "coast-tidepools",
+                "focus": "narration",
+                "prop": "map"
+              },
+              "sound": "bell"
+            },
+            {
+              "lineId": "harbor-ferryman-002",
+              "speaker": "serin",
+              "portraitCharacterId": "serin",
+              "text": "瑟琳在记事册上写下：外堤听得清铃，视野却被雾盖住。她把灯的位置留给莉娅。",
+              "stage": {
+                "sceneId": "coast-tidepools",
+                "focus": "serin",
+                "lia": "right",
+                "serin": "left",
+                "light": "window-lamp"
+              }
+            }
+          ],
+          "nextNodeId": "harbor.depart"
+        },
+        {
+          "nodeId": "harbor.prepare-lighthouse",
+          "type": "dialogue",
+          "title": "灯塔下的备用灯芯",
+          "speaker": "莉娅",
+          "sceneId": "coast-lighthouse",
+          "text": "莉娅把备用灯芯缠在你腕上。看守说，雾里的船先看见光，才听得见声音；孩子却一直躲在楼梯阴影里。",
+          "lines": [
+            {
+              "lineId": "harbor-lighthouse-prep-001",
+              "speaker": "lia",
+              "portraitCharacterId": "lia",
+              "text": "“灯一直亮到靠岸。” 看守把备用灯芯交给你，说它能多撑一轮，但灯塔听不清外堤的铃尾。",
+              "stage": {
+                "sceneId": "coast-lighthouse",
+                "focus": "lia",
+                "lia": "right",
+                "serin": "left",
+                "light": "window-lamp"
+              },
+              "sound": "lamp"
+            },
+            {
+              "lineId": "harbor-lighthouse-prep-002",
+              "speaker": "serin",
+              "portraitCharacterId": "serin",
+              "text": "瑟琳看见楼梯下的小女孩攥着杯柄。她怕黑，也怕自己摇错了钟。",
+              "stage": {
+                "sceneId": "coast-lighthouse",
+                "focus": "serin",
+                "lia": "right",
+                "serin": "left",
+                "prop": "red-string"
+              }
+            }
+          ],
+          "nextNodeId": "harbor.depart"
+        },
+        {
+          "nodeId": "harbor.depart",
+          "type": "choice",
+          "title": "码头 · 分路前的口信",
+          "speaker": "旅伴",
+          "sceneId": "coast-beach",
+          "text": "潮水在石阶下退开。外堤能听见铃，灯塔能看见船影；两条路都在等同一艘渡船，却各自缺一半。",
+          "lines": [
+            {
+              "lineId": "harbor-depart-001",
+              "speaker": "lia",
+              "portraitCharacterId": "lia",
+              "text": "莉娅站在外堤入口，灯芯贴着掌心：“如果从这边走，我看不清船，只能听铃。”",
+              "stage": {
+                "sceneId": "coast-beach",
+                "focus": "lia",
+                "lia": "left",
+                "serin": "right"
+              }
+            },
+            {
+              "lineId": "harbor-depart-002",
+              "speaker": "serin",
+              "portraitCharacterId": "serin",
+              "text": "瑟琳指向上坡：“灯塔那边看得见船影，但会把靠岸的铃吞进浪里。先选你能接受失去的那一半。”",
+              "stage": {
+                "sceneId": "coast-beach",
+                "focus": "serin",
+                "lia": "left",
+                "serin": "right",
+                "prop": "map"
+              }
+            }
+          ],
+          "choices": [
+            {
+              "choiceId": "breakwater",
+              "label": "沿外堤走 · 听清铃，看不见船",
+              "targetNodeId": "harbor.breakwater"
+            },
+            {
+              "choiceId": "lighthouse-path",
+              "label": "登灯塔小径 · 看见船，听不清铃",
+              "targetNodeId": "harbor.lighthouse-path"
+            }
+          ]
+        },
+        {
+          "nodeId": "harbor.breakwater",
+          "type": "explore",
+          "title": "外堤 · 雾里的铃声",
+          "speaker": "瑟琳",
+          "sceneId": "coast-tidepools",
+          "text": "外堤听得清每一记铃，视野却被雾盖住。瑟琳把辨声结果摊开，莉娅只能凭你的指令决定何时点灯。",
+          "lines": [
+            {
+              "lineId": "harbor-breakwater-001",
+              "speaker": "serin",
+              "portraitCharacterId": "serin",
+              "text": "瑟琳举起铜铃：“第二下后面没有尾音。岸上刚才摇的不是真船。”",
+              "stage": {
+                "sceneId": "coast-tidepools",
+                "focus": "serin",
+                "lia": "left",
+                "serin": "right",
+                "prop": "red-string"
+              },
+              "sound": "bell"
+            },
+            {
+              "lineId": "harbor-breakwater-002",
+              "speaker": "lia",
+              "portraitCharacterId": "lia",
+              "text": "莉娅把灯抱高，却仍看不到船：“我只知道要让它一直亮到我们靠岸。你来说什么时候熄。”",
+              "stage": {
+                "sceneId": "coast-tidepools",
+                "focus": "lia",
+                "lia": "left",
+                "serin": "right",
+                "light": "window-lamp"
+              }
+            }
+          ],
+          "nextNodeId": "harbor.breakwater-wait"
+        },
+        {
+          "nodeId": "harbor.lighthouse-path",
+          "type": "explore",
+          "title": "灯塔小径 · 雾里的船影",
+          "speaker": "莉娅",
+          "sceneId": "coast-lighthouse",
+          "text": "灯塔窗口看见船影前移，外堤的铃尾却被浪声吞掉。莉娅的灯能照见脸，瑟琳只能凭你安排的指令判断靠岸。",
+          "lines": [
+            {
+              "lineId": "harbor-lighthouse-path-001",
+              "speaker": "lia",
+              "portraitCharacterId": "lia",
+              "text": "莉娅指着雾：“船还在浮标那边。灯不能提前灭，不然她会以为我们没有等。”",
+              "stage": {
+                "sceneId": "coast-lighthouse",
+                "focus": "lia",
+                "lia": "left",
+                "serin": "right",
+                "light": "window-lamp"
+              }
+            },
+            {
+              "lineId": "harbor-lighthouse-path-002",
+              "speaker": "serin",
+              "portraitCharacterId": "serin",
+              "text": "瑟琳摇头：“我听得见钟，却分不清尾音。别让铃响在船靠岸之前。”",
+              "stage": {
+                "sceneId": "coast-lighthouse",
+                "focus": "serin",
+                "lia": "left",
+                "serin": "right",
+                "prop": "map"
+              }
+            }
+          ],
+          "nextNodeId": "harbor.lighthouse-wait"
+        },
+        {
+          "nodeId": "harbor.breakwater-encounter",
+          "type": "encounter",
+          "title": "外堤 · 雾灵贴着船身",
+          "sceneId": "coast-tidepools",
+          "encounterId": "fog-ferry",
+          "encounterName": "雾里错认信号的渡船",
+          "encounterDescription": "船身耐久 2。铃若在靠岸前响，雾灵会先扑向船身；共享 3 AP 安排灯、铃与多余的一次格挡。",
+          "victoryNodeId": "harbor.breakwater-resolved",
+          "rescueNodeId": "harbor.rescue",
+          "text": "雾灵贴着渡船船身滑行。你们必须先把误响的铃与持灯的时机分清，才能让跳板落下。",
+          "openingModifiers": {
+            "breakwater": {
+              "route": "breakwater",
+              "type": "block-first-turn",
+              "amount": 5
+            }
+          }
+        },
+        {
+          "nodeId": "harbor.lighthouse-encounter",
+          "type": "encounter",
+          "title": "灯塔 · 船影与假铃",
+          "sceneId": "coast-lighthouse",
+          "encounterId": "fog-ferry",
+          "encounterName": "雾里错认信号的渡船",
+          "encounterDescription": "船身耐久 2。灯塔看得见船影，却听不清铃尾；错误的 before 会把雾灵引入灯光范围。",
+          "victoryNodeId": "harbor.lighthouse-resolved",
+          "rescueNodeId": "harbor.rescue",
+          "text": "灯下的船影停了一瞬。假铃从外堤方向传来，雾灵顺着错信号聚拢。",
+          "openingModifiers": {
+            "lighthouse": {
+              "route": "lighthouse",
+              "type": "block-first-turn",
+              "amount": 3
+            }
+          }
+        },
+        {
+          "nodeId": "harbor.stronghold-entry",
+          "type": "camp",
+          "speaker": "旅伴",
+          "title": "归港",
+          "sceneId": "coast-beach",
+          "text": "码头重新安静下来。旅团在潮线以内集合，准备把今晚的记录带回暖灯旅店。",
+          "nextNodeId": "harbor.stronghold"
+        },
+        {
+          "nodeId": "harbor.breakwater-wait",
+          "type": "choice",
+          "title": "外堤 · 等你的指令",
+          "sceneId": "coast-tidepools",
+          "text": "船影在雾外减速。你为灯与铃各留一拍；确认前仍可撤回，确认后固定本场命令。",
+          "choices": [
+            {
+              "choiceId": "enter-wait",
+              "label": "确认指令，进入渡船接应",
+              "targetNodeId": "harbor.breakwater-encounter"
+            }
+          ]
+        },
+        {
+          "nodeId": "harbor.lighthouse-wait",
+          "type": "choice",
+          "title": "灯塔 · 等你的指令",
+          "sceneId": "coast-lighthouse",
+          "text": "船影在浮标外前移。先把灯亮到靠岸，再决定铃在什么时候回答。",
+          "choices": [
+            {
+              "choiceId": "enter-wait",
+              "label": "确认指令，进入渡船接应",
+              "targetNodeId": "harbor.lighthouse-encounter"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapterId": "fog-day-1-night",
+      "title": "雾港来信 · 归港",
+      "nodes": [
+        {
+          "nodeId": "harbor.breakwater-resolved",
+          "type": "dialogue",
+          "title": "外堤的跳板",
+          "speaker": "学徒",
+          "sceneId": "coast-tidepools",
+          "text": "船先靠岸，铃后响。跳板落下的声音比钟声更轻，却让岸上的人终于往同一个方向走。",
+          "nextNodeId": "harbor.stronghold-entry"
+        },
+        {
+          "nodeId": "harbor.lighthouse-resolved",
+          "type": "dialogue",
+          "title": "灯下的船影",
+          "speaker": "学徒",
+          "sceneId": "coast-lighthouse",
+          "text": "灯一直亮到跳板落下。学徒在光里认出莉娅，却没先说谢谢，只把半只杯柄举了举。",
+          "nextNodeId": "harbor.stronghold-entry"
+        },
+        {
+          "nodeId": "harbor.rescue",
+          "type": "camp",
+          "title": "外堤救援",
+          "speaker": "旅伴",
+          "sceneId": "coast-tidepools",
+          "text": "你被拉回外堤，船却没有停稳。旅伴没有责怪，只把错响的钟圈进地图，留作下一次能改的声调。",
+          "nextNodeId": "harbor.stronghold-entry"
+        },
+        {
+          "nodeId": "harbor.stronghold",
+          "type": "camp",
+          "speaker": "旅伴",
+          "title": "暖灯旅店 · 第一夜据点",
+          "sceneId": "inn-warm-lantern",
+          "recollectionId": "harbor-first-night",
+          "recollectionTitle": "第一夜的杯柄",
+          "recollectionText": "学徒说明她摇的是杯柄，只为让岸上的人知道她还醒着。",
+          "text": "救出学徒后，旅店把潮气烘暖。今晚只有一次真正能留下影响的据点行动；读回忆、看地图和复习都不消耗这一个选择。",
+          "lines": [
+            {
+              "lineId": "harbor-stronghold-001",
+              "speaker": "lia",
+              "portraitCharacterId": "lia",
+              "text": "莉娅把热水放在学徒手边。孩子说，她在雾里摇杯柄，因为真铃太重，她只想让岸上知道她还醒着。",
+              "stage": {
+                "sceneId": "inn-warm-lantern",
+                "focus": "lia",
+                "lia": "left",
+                "serin": "right",
+                "light": "campfire"
+              }
+            },
+            {
+              "lineId": "harbor-stronghold-002",
+              "speaker": "serin",
+              "portraitCharacterId": "serin",
+              "text": "瑟琳把两张便条并排放好：“明天邮站和灯塔都会来信。今晚只选一个人，听听她最在意的后果。”",
+              "stage": {
+                "sceneId": "inn-warm-lantern",
+                "focus": "serin",
+                "lia": "left",
+                "serin": "right",
+                "prop": "map"
+              }
+            }
+          ],
+          "nextNodeId": "harbor.stronghold-choice"
+        },
+        {
+          "nodeId": "harbor.stronghold-choice",
+          "type": "choice",
+          "title": "据点 · 今晚拜访谁",
+          "sceneId": "inn-warm-lantern",
+          "text": "莉娅守着灯芯，瑟琳摊着错响的铃。学徒坐在两人中间，等一个不会替她做决定的回答。",
+          "choices": [
+            {
+              "choiceId": "lia-event",
+              "label": "陪莉娅把灯芯放回灯塔 · 她记得你让她等到了靠岸",
+              "targetNodeId": "harbor.lia-event"
+            },
+            {
+              "choiceId": "serin-event",
+              "label": "陪瑟琳敲回杯柄的节奏 · 她想知道那是不是真信号",
+              "targetNodeId": "harbor.serin-event"
+            },
+            {
+              "choiceId": "rest-event",
+              "label": "先让大家休息 · 不触发战役收益",
+              "targetNodeId": "harbor.rest-event"
+            }
+          ]
+        },
+        {
+          "nodeId": "harbor.lia-event",
+          "type": "dialogue",
+          "speaker": "莉娅",
+          "portraitCharacterId": "lia",
+          "title": "莉娅 · 灯芯的余温",
+          "sceneId": "inn-warm-lantern",
+          "text": "莉娅没有问你为什么绕远。她只把备用灯芯摊开，说下次想先听见你安排“直到靠岸”。",
+          "nextNodeId": "harbor.stronghold-close"
+        },
+        {
+          "nodeId": "harbor.serin-event",
+          "type": "dialogue",
+          "speaker": "瑟琳",
+          "portraitCharacterId": "serin",
+          "title": "瑟琳 · 杯柄的节奏",
+          "sceneId": "inn-warm-lantern",
+          "text": "瑟琳把杯柄敲在桌沿，让你听第二下之后的尾音。她说，真正的信号不需要更大声，只需要在对的时机。",
+          "nextNodeId": "harbor.stronghold-close"
+        },
+        {
+          "nodeId": "harbor.rest-event",
+          "type": "camp",
+          "speaker": "旅伴",
+          "title": "安静的据点",
+          "sceneId": "inn-warm-lantern",
+          "text": "今晚没有额外的人物事件。大家只是坐着，听潮水从窗下退走，明日的委托仍会照常到来。",
+          "nextNodeId": "harbor.stronghold-close"
+        },
+        {
+          "nodeId": "harbor.day1-report",
+          "type": "chapter-end",
+          "title": "第一日战报",
+          "speaker": "港务长",
+          "sceneId": "inn-warm-lantern",
+          "text": "港务钟慢了一拍。你怎样回答那封短讯，会决定明日哪一条邮路仍肯替旅团开门。",
+          "nextNodeId": "harbor.day2-start"
+        },
+        {
+          "nodeId": "harbor.stronghold-close",
+          "type": "camp",
+          "speaker": "旁白",
+          "title": "把笔记合上",
+          "sceneId": "inn-warm-lantern",
+          "text": "杯柄、便条与灯塔的余温都被收进旅记。港务站的钟声会替今夜结算。",
+          "nextNodeId": "harbor.day1-report"
+        }
+      ]
+    },
+    {
+      "chapterId": "fog-day-2",
+      "title": "雾港来信 · 第二日",
+      "nodes": [
+        {
+          "nodeId": "harbor.day2-start",
+          "type": "dialogue",
+          "speaker": "旁白",
+          "title": "第二日的港镇",
+          "sceneId": "inn-warm-lantern",
+          "text": "第一封信已经落进信箱。灯塔缺灯油，邮站缺一名信使；两条委托都说明日只有一条船能按时出港。",
+          "nextNodeId": "harbor.day2-map"
+        },
+        {
+          "nodeId": "harbor.day2-map",
+          "type": "dialogue",
+          "title": "作战桌 · 邮路与灯油",
+          "sceneId": "coast-beach",
+          "text": "地图上的两条线同时亮起。在作战桌接取委托，再安排具体走访；邮车要赶在雾前走，灯塔要留到最后一条补给船。",
+          "speaker": "旁白",
+          "nextNodeId": "harbor.day2-route-fork"
+        },
+        {
+          "nodeId": "harbor.day2-prepare-post",
+          "type": "dialogue",
+          "speaker": "邮站站长",
+          "sceneId": "coast-beach",
+          "title": "潮损的邮袋",
+          "text": "站长把潮损的邮袋摊开。邮车若在雾起前离站，港务钟必须提前响；他给你看一封没有拆的私人邮封。",
+          "nextNodeId": "harbor.day2-route-fork"
+        },
+        {
+          "nodeId": "harbor.day2-prepare-lamp",
+          "type": "dialogue",
+          "speaker": "灯塔看守",
+          "sceneId": "coast-lighthouse",
+          "title": "最后一桶灯油",
+          "text": "看守把最后一桶灯油滚到门边。她说灯油够亮一夜，不够同时照邮车和补给船。",
+          "nextNodeId": "harbor.day2-route-fork"
+        },
+        {
+          "nodeId": "harbor.mail-road",
+          "type": "explore",
+          "speaker": "瑟琳",
+          "sceneId": "coast-beach",
+          "title": "邮车车道",
+          "text": "邮车沿外堤颠簸前行。你们在车尾听见铃，却看见灯塔尚未把跳板灯转向车道。",
+          "nextNodeId": "harbor.mail-wait"
+        },
+        {
+          "nodeId": "harbor.day2-route-fork",
+          "type": "choice",
+          "title": "第二日的分路",
+          "sceneId": "coast-beach",
+          "text": "两条路线都经过港务钟。确认路线后，邮车或补给船会在雾里等你的指令。",
+          "choices": [
+            {
+              "choiceId": "mail-road",
+              "label": "沿邮车车道去外堤",
+              "targetNodeId": "harbor.mail-road"
+            },
+            {
+              "choiceId": "oil-pier",
+              "label": "去旧码头接补给船",
+              "targetNodeId": "harbor.oil-pier"
+            }
+          ]
+        },
+        {
+          "nodeId": "harbor.oil-pier",
+          "type": "explore",
+          "speaker": "莉娅",
+          "sceneId": "coast-tidepools",
+          "title": "旧码头的补给船",
+          "text": "旧码头的补给船比邮车慢半拍。你能看见灯，却听不到邮站给出的靠岸信号。",
+          "nextNodeId": "harbor.oil-wait"
+        },
+        {
+          "nodeId": "harbor.mail-bell",
+          "type": "encounter",
+          "title": "邮车 · 提前开闸",
+          "sceneId": "coast-beach",
+          "encounterId": "fog-mail-ghost",
+          "encounterName": "守门人的雾影",
+          "encounterDescription": "邮车耐力 2。站长便条把 before 写在闸门之前；early 才是这次正确的铃。",
+          "victoryNodeId": "harbor.day2-resolved",
+          "rescueNodeId": "harbor.day2-rescue",
+          "text": "闸门前的雾影把车道吞窄。守门人听见错拍，邮车在跳板前减速。"
+        },
+        {
+          "nodeId": "harbor.oil-bell",
+          "type": "encounter",
+          "title": "补给船 · 守到安全",
+          "sceneId": "coast-lighthouse",
+          "encounterId": "fog-mail-ghost",
+          "encounterName": "守油灯的雾影",
+          "encounterDescription": "补给船耐力 2。灯塔要看的是 until safe，而不是一下钟声；灯亮到卸货开始。",
+          "victoryNodeId": "harbor.day2-resolved",
+          "rescueNodeId": "harbor.day2-rescue",
+          "text": "补给船在浮标外停住。守油灯的雾影把最后一线光压向海面。"
+        },
+        {
+          "nodeId": "harbor.day2-resolved",
+          "type": "dialogue",
+          "title": "第二日的靠岸",
+          "speaker": "旅伴",
+          "sceneId": "coast-beach",
+          "text": "船停稳时，你没有急着收起灯。信件被搬上岸，补给也进了仓；另一条线则留着下一次雾。",
+          "nextNodeId": "harbor.day2-stronghold-entry"
+        },
+        {
+          "nodeId": "harbor.day2-rescue",
+          "type": "camp",
+          "title": "第二日的救援",
+          "speaker": "旅伴",
+          "sceneId": "coast-tidepools",
+          "text": "你被带回岸边。邮车或补给船留在了雾外，但人都还在；旅伴把错拍记进地图。",
+          "nextNodeId": "harbor.day2-stronghold-entry"
+        },
+        {
+          "nodeId": "harbor.day2-stronghold",
+          "type": "camp",
+          "speaker": "学徒",
+          "sceneId": "inn-warm-lantern",
+          "title": "第二夜 · 学徒的第一封短讯",
+          "recollectionId": "harbor-day2-letter",
+          "recollectionTitle": "第二夜的字",
+          "recollectionText": "学徒把 father 改成了 ferry，又把句号移到钟声之后。",
+          "text": "据点的灯比昨夜亮。学徒已经能自己写出一封完整的英语短讯，但今晚仍只有一次带战役收益的据点选择。",
+          "nextNodeId": "harbor.day2-letter"
+        },
+        {
+          "nodeId": "harbor.day2-letter",
+          "type": "chapter-end",
+          "title": "第二日战报",
+          "speaker": "邮站站长",
+          "sceneId": "inn-warm-lantern",
+          "text": "第二封来信的抬头换了：`The mail boat leaves before the fog lifts.` 这次你不能再靠昨天的钟声。",
+          "nextNodeId": "harbor.day3-start"
+        },
+        {
+          "nodeId": "harbor.day2-stronghold-entry",
+          "type": "camp",
+          "speaker": "旅伴",
+          "title": "第二日归港",
+          "sceneId": "coast-beach",
+          "text": "邮车或补给船已经靠岸。旅团把空邮袋折好，准备回旅店核对今夜的第二封信。",
+          "nextNodeId": "harbor.day2-stronghold"
+        },
+        {
+          "nodeId": "harbor.mail-wait",
+          "type": "choice",
+          "title": "邮车 · 等你的铃",
+          "sceneId": "coast-beach",
+          "text": "闸门还关着，邮车已到外堤。读清 before 与 dock，再确认这一拍。",
+          "choices": [
+            {
+              "choiceId": "enter-wait",
+              "label": "确认指令，进入邮车接应",
+              "targetNodeId": "harbor.mail-bell"
+            }
+          ]
+        },
+        {
+          "nodeId": "harbor.oil-wait",
+          "type": "choice",
+          "title": "补给船 · 等你的灯",
+          "sceneId": "coast-tidepools",
+          "text": "补给船在雾里减速。灯塔要留到最后，确认前仍可重读原句。",
+          "choices": [
+            {
+              "choiceId": "enter-wait",
+              "label": "确认指令，进入补给船接应",
+              "targetNodeId": "harbor.oil-bell"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapterId": "fog-day-3",
+      "title": "雾港来信 · 第三日",
+      "nodes": [
+        {
+          "nodeId": "harbor.day3-start",
+          "type": "dialogue",
+          "speaker": "港务长",
+          "sceneId": "coast-beach",
+          "title": "两艘船的信号",
+          "text": "雾港只够同时照看一艘船。前两日留下的灯、铃与来信，决定你是先接邮船，还是先给补给船留出跳板。",
+          "nextNodeId": "harbor.day3-map"
+        },
+        {
+          "nodeId": "harbor.day3-map",
+          "type": "dialogue",
+          "title": "作战桌 · 两艘船",
+          "sceneId": "coast-beach",
+          "text": "同一片雾里，两艘船交换了灯号。作战桌把两艘船的到达时间写在同一张纸上；接取委托后，再确认探索路线。",
+          "speaker": "旁白",
+          "nextNodeId": "harbor.day3-route-fork"
+        },
+        {
+          "nodeId": "harbor.day3-prepare",
+          "type": "dialogue",
+          "speaker": "港务长",
+          "sceneId": "coast-lighthouse",
+          "title": "两枚信号牌",
+          "text": "港务长把两枚不同颜色的信号牌放在桌上：先邮后补，或先补后邮。没有第三枚。",
+          "nextNodeId": "harbor.day3-route-fork"
+        },
+        {
+          "nodeId": "harbor.day3-route-fork",
+          "type": "choice",
+          "title": "第三日的分路",
+          "sceneId": "coast-lighthouse",
+          "text": "灯塔与外堤同时亮起信号。路线确认后，两艘船会在同一片雾里等待你的指令。",
+          "choices": [
+            {
+              "choiceId": "both-ships",
+              "label": "同时接应邮船与补给船",
+              "targetNodeId": "harbor.two-ships"
+            }
+          ]
+        },
+        {
+          "nodeId": "harbor.two-ships",
+          "type": "explore",
+          "speaker": "莉娅",
+          "sceneId": "coast-lighthouse",
+          "title": "外堤与灯塔同时亮起",
+          "text": "外堤与灯塔同时亮起错误的信号。你们只有一次机会同时安排灯与铃，不能靠反复重开跳过时间。",
+          "nextNodeId": "harbor.two-ships-wait"
+        },
+        {
+          "nodeId": "harbor.final-encounter",
+          "type": "encounter",
+          "title": "双船 · 最后一声钟",
+          "sceneId": "coast-lighthouse",
+          "encounterId": "fog-two-ships",
+          "encounterName": "两艘船之间的雾墙",
+          "encounterDescription": "两船耐久 2。铃只回答邮船，灯只负责补给船；把同一个 wrong timing 用两次会让雾墙合拢。",
+          "victoryNodeId": "harbor.day3-victory",
+          "rescueNodeId": "harbor.day3-rescue",
+          "text": "雾墙在两船之间立起。你安排的队列必须让灯与铃各守自己的船。"
+        },
+        {
+          "nodeId": "harbor.day3-victory",
+          "type": "dialogue",
+          "speaker": "港务长",
+          "sceneId": "coast-lighthouse",
+          "title": "两艘船的接应",
+          "text": "邮船先靠岸，铃后响；补给船在灯下卸货。两艘船都进了港，旅团终于能回答三天前的第一封信。",
+          "nextNodeId": "harbor.day3-stronghold-entry"
+        },
+        {
+          "nodeId": "harbor.day3-rescue",
+          "type": "camp",
+          "speaker": "旅伴",
+          "sceneId": "coast-tidepools",
+          "title": "夜航关闭",
+          "text": "你被带离外堤。港务站收起两盏航标灯；至少没有人再在雾里等一个错信号。",
+          "nextNodeId": "harbor.day3-stronghold-entry"
+        },
+        {
+          "nodeId": "harbor.day3-stronghold",
+          "type": "camp",
+          "speaker": "旅伴",
+          "sceneId": "inn-warm-lantern",
+          "title": "潮声旅店 · 归航",
+          "recollectionId": "harbor-day3-camp",
+          "recollectionTitle": "归航的木匣",
+          "recollectionText": "三天的来信被收在同一只木匣里，信纸边角还留着潮气。",
+          "text": "港务钟终于对上潮汐。你们把三天的来信收在同一只木匣里；今晚的据点行动免费阅读，仍可查看每个人写的回信。",
+          "nextNodeId": "harbor.day3-report"
+        },
+        {
+          "nodeId": "harbor.day3-report",
+          "type": "chapter-end",
+          "speaker": "港务站",
+          "sceneId": "inn-warm-lantern",
+          "title": "第三日战报",
+          "text": "雾退后，港务站把写给旅团的原句留在桌上。战报不再只解释结果，而是把明天的门也打开。",
+          "nextNodeId": "harbor.day3-finale"
+        },
+        {
+          "nodeId": "harbor.day3-finale",
+          "type": "chapter-end",
+          "endingId": "harbor-open",
+          "endingTitle": "雾后仍有回信",
+          "sceneId": "coast-lighthouse",
+          "title": "雾后仍有回信",
+          "text": "雾散了，码头开放。愿下一封信抵达时，你们还能一起读清发信人。",
+          "inheritedFlags": [
+            "campaign.fog-rescue.docked",
+            "campaign.two-ships.until"
+          ]
+        },
+        {
+          "nodeId": "harbor.day3-stronghold-entry",
+          "type": "camp",
+          "speaker": "旅伴",
+          "title": "两船归港",
+          "sceneId": "coast-beach",
+          "text": "港务长收起两枚信号牌。旅团沿着退潮后的石阶回到旅店，把最后一只邮袋放在灯下。",
+          "nextNodeId": "harbor.day3-stronghold"
+        },
+        {
+          "nodeId": "harbor.two-ships-wait",
+          "type": "choice",
+          "title": "双船 · 同一拍点",
+          "sceneId": "coast-lighthouse",
+          "text": "两艘船同时报号。你只有一拍时间安排灯与铃；确认后，雾墙会替错误顺序记账。",
+          "choices": [
+            {
+              "choiceId": "enter-wait",
+              "label": "确认两船指令，进入最后接应",
+              "targetNodeId": "harbor.final-encounter"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

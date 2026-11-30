@@ -21,6 +21,7 @@ public class AccountBackupTableStore {
             "state_json",
             "event_json",
             "flags_json",
+            "campaign_json",
             "deck_json",
             "payload_json",
             "candidates_json",
@@ -95,7 +96,7 @@ public class AccountBackupTableStore {
                             "content_version", "content_hash", "entry_node_id", "current_node_id",
                             "session_id", "companion_key", "status", "active_slot",
                             "source_completion_id", "run_version", "flags_json", "deck_json",
-                            "battle_id", "created_at_ms", "updated_at_ms"),
+                            "campaign_json", "battle_id", "created_at_ms", "updated_at_ms"),
                     "id"),
             spec(
                     "adventureReceipts",

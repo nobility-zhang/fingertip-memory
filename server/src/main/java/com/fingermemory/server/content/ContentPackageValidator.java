@@ -16,6 +16,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -60,7 +61,7 @@ public class ContentPackageValidator {
             "characters.json",
             "assets.json");
     private static final Set<String> OPTIONAL_ROOT_FILES =
-            Set.of("README.md", "LICENSE.txt", "scenes.json");
+            Set.of("README.md", "LICENSE.txt", "scenes.json", "campaign.json");
     private static final Set<String> NODE_TYPES = Set.of(
             "dialogue", "choice", "explore", "encounter", "camp", "chapter-end");
     private static final Set<String> CARD_EFFECTS = Set.of(
@@ -120,7 +121,8 @@ public class ContentPackageValidator {
             requireCoreFiles(expanded);
             String contentHash = contentHash(expanded);
             JsonNode manifest = readJson(expanded, "manifest.json", MAX_JSON_BYTES);
-            PackageIdentity identity = validateManifest(manifest, engineVersion);
+            PackageIdentity identity =
+                    validateManifest(manifest, engineVersion, expanded);
             List<VocabularyRow> vocabulary = validateVocabulary(expanded);
             CardSummary cards = validateCards(expanded);
             EncounterSummary encounters = validateEncounters(expanded, cards.cardIds());
@@ -136,7 +138,9 @@ public class ContentPackageValidator {
             referencedAssets.addAll(scenes.assetPaths());
             List<ContentPackageDtos.AssetView> assets =
                     validateAssets(expanded, referencedAssets);
-            validateReachability(story, identity.entryNodeId());
+            Set<String> campaignEntryNodes =
+                    validateCampaign(expanded, story);
+            validateReachability(story, identity.entryNodeId(), campaignEntryNodes);
             return new ValidatedContentPackage(
                     fileName,
                     identity.title(),
@@ -250,7 +254,10 @@ public class ContentPackageValidator {
         }
     }
 
-    private PackageIdentity validateManifest(JsonNode manifest, String engineVersion) {
+    private PackageIdentity validateManifest(
+            JsonNode manifest,
+            String engineVersion,
+            Path expanded) {
         requireObject(manifest, "manifest.json 必须是对象");
         int schemaVersion = requiredInt(manifest, "schemaVersion", 1, 1);
         String namespace = requiredIdentifier(manifest, "namespace");
@@ -275,7 +282,7 @@ public class ContentPackageValidator {
                             + ")");
         }
         JsonNode capabilities = requiredArray(manifest, "capabilities");
-        Set<String> supported = Set.of("card-battle-v1");
+        Set<String> supported = Set.of("card-battle-v1", "campaign-v1");
         boolean hasBattle = false;
         for (JsonNode capability : capabilities) {
             String value = requireTextNode(capability, "capability");
@@ -283,6 +290,11 @@ public class ContentPackageValidator {
                 throw invalid("内容包声明了未支持能力：" + value);
             }
             hasBattle |= "card-battle-v1".equals(value);
+            if ("campaign-v1".equals(value)) {
+                if (!Files.isRegularFile(expanded.resolve("campaign.json"))) {
+                    throw invalid("声明 campaign-v1 时必须提供 campaign.json");
+                }
+            }
         }
         if (!hasBattle) {
             throw invalid("内容包必须声明 card-battle-v1 能力");
@@ -453,8 +465,7 @@ public class ContentPackageValidator {
                         if (amount < 1 || amount > 20) {
                             throw invalid("开局修正数值必须在 1 到 20 之间");
                         }
-                        if (!Set.of("keep-lamp", "carry-lamp")
-                                .contains(route)) {
+                        if (!route.matches("^[a-z0-9][a-z0-9._-]{1,127}$")) {
                             throw invalid("未知路线开局修正：" + route);
                         }
                     }
@@ -846,10 +857,14 @@ public class ContentPackageValidator {
         return List.copyOf(views);
     }
 
-    private void validateReachability(StorySummary story, String entryNodeId) {
+    private void validateReachability(
+            StorySummary story,
+            String entryNodeId,
+            Set<String> additionalEntries) {
         Set<String> reached = new HashSet<>();
         ArrayDeque<String> queue = new ArrayDeque<>();
         queue.add(entryNodeId);
+        queue.addAll(additionalEntries);
         while (!queue.isEmpty()) {
             String nodeId = queue.removeFirst();
             if (!reached.add(nodeId)) {
@@ -864,6 +879,193 @@ public class ContentPackageValidator {
             unreachable.removeAll(reached);
             throw invalid("存在不可达节点：" + String.join(", ", unreachable));
         }
+    }
+
+    private Set<String> validateCampaign(
+            Path expanded,
+            StorySummary story) throws IOException {
+        Path path = expanded.resolve("campaign.json");
+        if (!Files.isRegularFile(path)) {
+            return Set.of();
+        }
+        JsonNode root = readJson(expanded, "campaign.json", MAX_JSON_BYTES);
+        int schemaVersion = requiredInt(root, "schemaVersion", 1, 1);
+        requiredText(root, "rulesVersion", 32);
+        String startNodeId = requiredIdentifier(root, "startNodeId");
+        if (!story.nodeIds().contains(startNodeId)) {
+            throw invalid("campaign.startNodeId 不在故事节点中");
+        }
+        JsonNode days = requiredArray(root, "days");
+        if (days.isEmpty()) {
+            throw invalid("campaign.days 不能为空");
+        }
+        int expectedDay = 1;
+        Set<String> taskIds = new HashSet<>();
+        for (JsonNode task : requiredArray(root, "tasks")) {
+            String taskId = requiredIdentifier(task, "taskId");
+            if (!taskIds.add(taskId)) {
+                throw invalid("委托 ID 重复：" + taskId);
+            }
+            requiredIdentifier(task, "regionId");
+            requiredText(task, "title", 200);
+            requiredText(task, "brief", 4000);
+            requiredText(task, "sourceText", 1000);
+            requiredText(task, "sourceTranslation", 2000);
+            requiredInt(task, "preparationCost", 0, 3);
+            requiredInt(task, "operationCost", 0, 3);
+        }
+        Set<String> taskIdsInDays = new HashSet<>();
+        Map<String, String> taskByNode = new HashMap<>();
+        Set<String> dayNodeIds = new LinkedHashSet<>();
+        for (JsonNode day : days) {
+            int number = requiredInt(day, "day", 1, 999);
+            if (number != expectedDay) {
+                throw invalid("campaign.days 必须从 1 连续编号");
+            }
+            expectedDay += 1;
+            requiredText(day, "title", 200);
+            requiredText(day, "briefing", 4000);
+            List<String> members = stringList(requiredArray(day, "taskIds"));
+            if (members.isEmpty()) {
+                throw invalid("每个行动日至少需要一项委托");
+            }
+            for (String taskId : members) {
+                if (!taskIds.contains(taskId)) {
+                    throw invalid("行动日引用不存在委托：" + taskId);
+                }
+                taskIdsInDays.add(taskId);
+            }
+            for (String field : List.of(
+                    "startNodeId", "strongholdNodeId", "finaleNodeId")) {
+                String nodeId = requiredIdentifier(day, field);
+                if (!story.nodeIds().contains(nodeId)) {
+                    throw invalid("campaign." + field + " 不在故事节点中：" + nodeId);
+                }
+                dayNodeIds.add(nodeId);
+                taskByNode.put(nodeId, "");
+            }
+            if (day.has("legacyNodeId")) {
+                String legacy = requiredIdentifier(day, "legacyNodeId");
+                if (!story.nodeIds().contains(legacy)) {
+                    throw invalid("campaign.legacyNodeId 不在故事节点中：" + legacy);
+                }
+                dayNodeIds.add(legacy);
+            }
+            if (day.has("variants")) {
+                for (JsonNode variant : requiredArray(day, "variants")) {
+                    requiredIdentifier(variant, "preparationRoute");
+                    requiredIdentifier(variant, "operationRoute");
+                }
+            }
+        }
+        if (!taskIdsInDays.equals(taskIds)) {
+            throw invalid("存在没有分配给任何行动日的委托");
+        }
+        Set<String> routeKeys = new HashSet<>();
+        Map<String, String> routeById = new HashMap<>();
+        for (JsonNode route : requiredArray(root, "routes")) {
+            String routeId = requiredIdentifier(route, "routeId");
+            String nodeId = requiredIdentifier(route, "nodeId");
+            String kind = requiredText(route, "kind", 32);
+            if (!Set.of("preparation", "operation").contains(kind)) {
+                throw invalid("未知路线类型：" + kind);
+            }
+            if (!story.nodeIds().contains(nodeId)) {
+                throw invalid("路线节点不在故事中：" + nodeId);
+            }
+            if (!routeKeys.add(routeId + ":" + nodeId + ":" + kind)) {
+                throw invalid("路线重复：" + routeId);
+            }
+            if (!route.has("parentNodeId")
+                    || route.path("parentNodeId").asText("").isBlank()) {
+                throw invalid("路线必须声明 parentNodeId：" + routeId);
+            }
+            String parentNodeId = requiredIdentifier(route, "parentNodeId");
+            if (!story.nodeIds().contains(parentNodeId)) {
+                throw invalid("路线父节点不在故事中：" + parentNodeId);
+            }
+            routeById.put(routeId, kind);
+            if (route.has("taskId")) {
+                String taskId = requiredIdentifier(route, "taskId");
+                if (!taskIds.contains(taskId)) {
+                    throw invalid("路线引用不存在委托：" + taskId);
+                }
+            }
+            if (route.has("nextNodeId")) {
+                String target = requiredIdentifier(route, "nextNodeId");
+                if (!story.nodeIds().contains(target)) {
+                    throw invalid("路线后续节点不存在：" + target);
+                }
+            }
+        }
+        Set<String> directiveIds = new HashSet<>();
+        for (JsonNode directive : requiredArray(root, "directives")) {
+            String directiveId = requiredIdentifier(directive, "directiveId");
+            if (!directiveIds.add(directiveId)) {
+                throw invalid("指令 ID 重复：" + directiveId);
+            }
+            String taskId = requiredIdentifier(directive, "taskId");
+            if (!taskIds.contains(taskId)) {
+                throw invalid("指令引用不存在委托：" + taskId);
+            }
+            requiredIdentifier(directive, "companionKey");
+            requiredText(directive, "commandText", 512);
+            requiredInt(directive, "cost", 1, 3);
+            List<String> timings = stringList(requiredArray(directive, "timings"));
+            if (timings.isEmpty()) {
+                throw invalid("指令时机必须来自 before/after/until：" + directiveId);
+            }
+            for (String timing : timings) {
+                if (!Set.of("before", "after", "until").contains(timing)) {
+                    throw invalid("未知指令时机：" + timing);
+                }
+            }
+            for (String field : List.of(
+                    "effectBefore", "effectAfter", "effectUntil")) {
+                requiredText(directive, field, 1000);
+            }
+            if (directive.has("requiredRouteId")
+                    && !directive.path("requiredRouteId").asText("").isBlank()) {
+                String requiredRoute = requiredIdentifier(directive, "requiredRouteId");
+                if (!routeById.containsKey(requiredRoute)) {
+                    throw invalid("指令引用不存在路线：" + requiredRoute);
+                }
+            }
+        }
+        for (JsonNode report : requiredArray(root, "reports")) {
+            requiredIdentifier(report, "lineId");
+            requiredText(report, "text", 4000);
+        }
+        for (JsonNode epilogue : requiredArray(root, "epilogues")) {
+            requiredIdentifier(epilogue, "endingId");
+            requiredText(epilogue, "title", 200);
+            requiredText(epilogue, "letterText", 4000);
+            JsonNode recollectionIds = requiredArray(epilogue, "recollectionIds");
+            for (JsonNode recollection : recollectionIds) {
+                requireTextNode(recollection, "recollectionId");
+            }
+        }
+        Set<String> campaignEntries = new HashSet<>();
+        for (JsonNode route : requiredArray(root, "routes")) {
+            campaignEntries.add(route.path("nodeId").asText());
+            if (route.has("nextNodeId")) {
+                campaignEntries.add(route.path("nextNodeId").asText());
+            }
+            if (route.has("arrivalNodeId")) {
+                campaignEntries.add(route.path("arrivalNodeId").asText());
+            }
+        }
+        return campaignEntries;
+    }
+
+    private List<String> stringList(JsonNode node) {
+        List<String> values = new ArrayList<>();
+        for (JsonNode value : node) {
+            if (value.isString() && !value.stringValue().isBlank()) {
+                values.add(value.stringValue());
+            }
+        }
+        return values;
     }
 
     private JsonNode readJson(Path expanded, String file, long maxBytes) throws IOException {

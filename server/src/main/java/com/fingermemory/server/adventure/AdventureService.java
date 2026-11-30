@@ -29,6 +29,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
 
 @Service
 public class AdventureService {
@@ -41,6 +42,7 @@ public class AdventureService {
     private final AdventureMapper adventureMapper;
     private final AdventureProgressMapper progressMapper;
     private final AdventurePackageReader packageReader;
+    private final CampaignReader campaignReader;
     private final AdventureSessionImporter sessionImporter;
     private final ContentPackageService contentPackageService;
     private final BattleService battleService;
@@ -53,6 +55,7 @@ public class AdventureService {
             AdventureMapper adventureMapper,
             AdventureProgressMapper progressMapper,
             AdventurePackageReader packageReader,
+            CampaignReader campaignReader,
             AdventureSessionImporter sessionImporter,
             ContentPackageService contentPackageService,
             BattleService battleService,
@@ -63,6 +66,7 @@ public class AdventureService {
         this.adventureMapper = adventureMapper;
         this.progressMapper = progressMapper;
         this.packageReader = packageReader;
+        this.campaignReader = campaignReader;
         this.sessionImporter = sessionImporter;
         this.contentPackageService = contentPackageService;
         this.battleService = battleService;
@@ -138,6 +142,13 @@ public class AdventureService {
         Map<String, Boolean> initialFlags = sourceCompletion == null
                 ? new HashMap<>()
                 : readFlags(sourceCompletion.inheritedFlagsJson());
+        CampaignPackage campaign = campaignReader.read(installed.root());
+        CampaignState campaignState = campaign == null
+                ? CampaignState.empty()
+                : CampaignRules.start(campaign, "", "");
+        if (campaign != null) {
+            initialFlags.putAll(toFlagMap(campaignState.flags()));
+        }
         AdventureRunRow row = new AdventureRunRow(
                 ownerId,
                 deterministicRunId,
@@ -156,6 +167,7 @@ public class AdventureService {
                 request.sourceCompletionId(),
                 0,
                 objectMapper.writeValueAsString(initialFlags),
+                objectMapper.writeValueAsString(campaignState),
                 objectMapper.writeValueAsString(BattleDeckCatalog.teachingDeck()),
                 null,
                 now,
@@ -351,6 +363,7 @@ public class AdventureService {
                 row.sourceCompletionId(),
                 nextVersion,
                 row.flagsJson(),
+                row.campaignJson(),
                 row.deckJson(),
                 null,
                 row.createdAtMs(),
@@ -549,7 +562,11 @@ public class AdventureService {
                 request.action(),
                 request.choiceId(),
                 request.battleId(),
-                request.companionKey());
+                request.companionKey(),
+                request.routeId(),
+                request.directiveId(),
+                request.timing(),
+                request.incidence());
         requireEpoch(ownerId, row);
         AdventureReceiptRow receipt =
                 adventureMapper.findReceipt(
@@ -586,6 +603,9 @@ public class AdventureService {
                     "需要先选择本场遭遇的牌组奖励");
         }
         Map<String, Boolean> flags = readFlags(row.flagsJson());
+        CampaignPackage campaign = campaignReader.read(installed.root());
+        CampaignState currentCampaign = campaignState(campaign, row.campaignJson());
+        CampaignState nextCampaign = currentCampaign;
         String nextNodeId;
         String status = "active";
         String battleId = row.battleId();
@@ -593,6 +613,108 @@ public class AdventureService {
         String deckJson = row.deckJson();
         long now = clock.instant().toEpochMilli();
         switch (request.action()) {
+            case "begin-day" -> {
+                nextCampaign = CampaignRules.nextDay(campaign, currentCampaign);
+                nextNodeId = campaignDayNode(campaign, nextCampaign);
+                if ("epilogue".equals(nextCampaign.phase())) {
+                    nextNodeId = campaignFinaleNode(campaign, currentCampaign);
+                }
+            }
+            case "select-task" -> {
+                nextCampaign = CampaignRules.chooseTask(
+                        campaign,
+                        currentCampaign,
+                        request.choiceId());
+                nextNodeId = row.currentNodeId();
+            }
+            case "select-route" -> {
+                String routeId = request.routeId() == null
+                        ? request.choiceId()
+                        : request.routeId();
+                if ("preparation".equals(currentCampaign.phase())) {
+                    nextCampaign = CampaignRules.choosePreparation(
+                            campaign,
+                            currentCampaign,
+                            routeId);
+                    nextNodeId = CampaignRules.requireRoute(campaign, routeId).nodeId();
+                } else {
+                    nextCampaign = CampaignRules.chooseOperation(
+                            campaign,
+                            currentCampaign,
+                            routeId);
+                    CampaignPackage.Route route =
+                            CampaignRules.requireRoute(campaign, routeId);
+                    flags.put(
+                            CampaignRules.routeFlagKey(routeId),
+                            true);
+                    nextNodeId = route.nextNodeId().isBlank()
+                            ? route.nodeId()
+                            : route.nextNodeId();
+                }
+            }
+            case "start-operation" -> {
+                CampaignPackage.Day day =
+                        CampaignRules.requireDay(
+                                campaign,
+                                CampaignRules.dayNumber(currentCampaign));
+                nextCampaign = CampaignRules.enterOperation(
+                        campaign,
+                        currentCampaign,
+                        day.startNodeId());
+                nextNodeId = day.startNodeId();
+            }
+            case "enter-stronghold" -> {
+                CampaignPackage.Day day =
+                        CampaignRules.requireDay(
+                                campaign,
+                                CampaignRules.dayNumber(currentCampaign));
+                nextCampaign = CampaignRules.enterStronghold(
+                        campaign,
+                        currentCampaign,
+                        day.strongholdNodeId());
+                nextNodeId = day.strongholdNodeId();
+            }
+            case "queue-directive" -> {
+                nextCampaign = CampaignRules.queueDirective(
+                        campaign,
+                        currentCampaign,
+                        request.directiveId(),
+                        request.timing());
+                nextNodeId = row.currentNodeId();
+            }
+            case "finish-day" -> {
+                CampaignPackage.Task task =
+                        CampaignRules.requireTask(campaign, currentCampaign.taskId());
+                String incidence = request.incidence() == null
+                        ? campaignIncidence(campaign, currentCampaign)
+                        : request.incidence();
+                nextCampaign = CampaignRules.finishDay(
+                        campaign,
+                        currentCampaign,
+                        incidence,
+                        campaignRecollectionIds(campaign, currentCampaign));
+                nextNodeId = campaignReportNode(campaign, currentCampaign);
+                if (task != null) {
+                    flags.put(
+                            CampaignRules.flagKey(task.taskId(), incidence),
+                            true);
+                    for (String routeId : List.of(
+                            currentCampaign.preparationRouteId(),
+                            currentCampaign.operationRouteId())) {
+                        if (!routeId.isBlank()) {
+                            flags.put(CampaignRules.routeFlagKey(routeId), true);
+                        }
+                    }
+                }
+            }
+            case "next-day" -> {
+                nextCampaign = CampaignRules.nextDay(campaign, nextCampaign);
+                nextNodeId = campaignDayNode(campaign, nextCampaign);
+            }
+            case "open-epilogue" -> {
+                nextCampaign = nextCampaign.phase("epilogue");
+                nextNodeId = campaignFinaleNode(campaign, currentCampaign);
+            }
             case "advance" -> nextNodeId = advanceTarget(node);
             case "choose" -> {
                 nextNodeId = choiceTarget(node, request.choiceId());
@@ -665,6 +787,7 @@ public class AdventureService {
                 BattleDtos.BattleEnvelope battle =
                         battleService.get(ownerId, request.battleId());
                 String phase = battle.battle().path("phase").asText();
+                int battleTurn = battle.battle().path("turnId").asInt(1);
                 if (!"victory".equals(phase) && !"defeat".equals(phase)) {
                     throw conflict(
                             "ADVENTURE_ENCOUNTER_UNRESOLVED",
@@ -698,6 +821,32 @@ public class AdventureService {
                             true);
                 }
                 battleId = null;
+                if (campaign != null) {
+                    for (CampaignState.DirectiveOrder order : currentCampaign.directives()) {
+                        if ("queued".equals(order.status())) {
+                            nextCampaign = CampaignRules.resolveDirective(
+                                    campaign,
+                                    nextCampaign,
+                                    order.directiveId(),
+                                    battleTurn);
+                        }
+                    }
+                    CampaignPackage.Directive early = currentCampaign.directives().stream()
+                            .filter(order -> "before".equals(order.timing()))
+                            .map(order -> CampaignRules.requireDirective(
+                                    campaign,
+                                    order.directiveId()))
+                            .filter(directive -> directive != null)
+                            .findFirst()
+                            .orElse(null);
+                    if (early != null && "victory".equals(phase)) {
+                        flags.put(
+                                CampaignRules.directiveFlagKey(
+                                        early.directiveId(),
+                                        "before"),
+                                true);
+                    }
+                }
             }
             case "complete" -> {
                 if (!"chapter-end".equals(node.type())) {
@@ -713,6 +862,10 @@ public class AdventureService {
                 }
             }
             default -> throw validation("不支持的冒险动作");
+        }
+        if (campaign != null) {
+            flags.clear();
+            flags.putAll(toFlagMap(nextCampaign.flags()));
         }
         if (nextNodeId == null || !content.nodes().containsKey(nextNodeId)) {
             throw conflict(
@@ -738,6 +891,7 @@ public class AdventureService {
                 row.sourceCompletionId(),
                 nextVersion,
                 objectMapper.writeValueAsString(flags),
+                objectMapper.writeValueAsString(nextCampaign),
                 deckJson,
                 battleId,
                 row.createdAtMs(),
@@ -769,7 +923,8 @@ public class AdventureService {
                 objectMapper.writeValueAsString(Map.of(
                         "from", row.currentNodeId(),
                         "to", nextNodeId,
-                        "status", status)),
+                        "status", status,
+                        "campaignPhase", nextCampaign.phase())),
                 now);
         adventureMapper.insertReceipt(new AdventureReceiptRow(
                 ownerId,
@@ -859,6 +1014,7 @@ public class AdventureService {
                 previous.sourceCompletionId(),
                 previous.runVersion() + 1,
                 previous.flagsJson(),
+                previous.campaignJson(),
                 previous.deckJson(),
                 null,
                 previous.createdAtMs(),
@@ -901,6 +1057,7 @@ public class AdventureService {
                 null,
                 0,
                 "{}",
+                "null",
                 objectMapper.writeValueAsString(
                         BattleDeckCatalog.teachingDeck()),
                 null,
@@ -1318,8 +1475,40 @@ public class AdventureService {
     private List<BattleDtos.RouteModifier> openingRouteModifiers(
             AdventureRunRow run,
             AdventurePackageReader.AdventureNode node) {
+        ContentPackageService.InstalledPackage installed =
+                contentPackageService.installedPackage(
+                        run.ownerId(),
+                        run.installationId());
+        CampaignPackage campaign = campaignReader.read(installed.root());
+        CampaignState campaignState = campaignState(campaign, run.campaignJson());
+        List<BattleDtos.RouteModifier> campaignModifiers = new ArrayList<>();
+        if (campaign != null) {
+            for (CampaignState.DirectiveOrder order : campaignState.directives()) {
+                if (!"queued".equals(order.status())) {
+                    continue;
+                }
+                CampaignPackage.Directive directive =
+                        CampaignRules.requireDirective(campaign, order.directiveId());
+                if (directive == null) {
+                    continue;
+                }
+                int amount = CampaignRules.timingBonusAmount(directive, order.timing());
+                if (amount <= 0) {
+                    continue;
+                }
+                if ("until".equals(order.timing())) {
+                    campaignModifiers.add(new BattleDtos.RouteModifier(
+                            "block-first-turn",
+                            amount));
+                } else {
+                    campaignModifiers.add(new BattleDtos.RouteModifier(
+                            "first-attack-damage",
+                            amount));
+                }
+            }
+        }
         if (node.openingModifiers().isEmpty()) {
-            return List.of();
+            return List.copyOf(campaignModifiers);
         }
         Map<String, Boolean> flags = readFlags(run.flagsJson());
         String route = null;
@@ -1329,7 +1518,7 @@ public class AdventureService {
             route = "keep-lamp";
         }
         if (route == null) {
-            return List.of();
+            return List.copyOf(campaignModifiers);
         }
         List<BattleDtos.RouteModifier> selected = new ArrayList<>();
         for (AdventurePackageReader.OpeningModifier modifier
@@ -1340,6 +1529,7 @@ public class AdventureService {
                         modifier.amount()));
             }
         }
+        selected.addAll(campaignModifiers);
         return List.copyOf(selected);
     }
 
@@ -1388,6 +1578,8 @@ public class AdventureService {
             AdventurePackageReader.AdventurePackage content) {
         AdventurePackageReader.AdventureNode node =
                 requireNode(content, row.currentNodeId());
+        CampaignPackage campaign = campaignReader.read(installed.root());
+        CampaignState campaignState = campaignState(campaign, row.campaignJson());
         ContentInstallationRow installation = installed.installation();
         AdventureRewardOfferRow pendingReward =
                 progressMapper.findPendingReward(row.ownerId(), row.id());
@@ -1462,9 +1654,365 @@ public class AdventureService {
                 scenes,
                 row.sourceCompletionId(),
                 rewardOffer,
+                campaignView(
+                        campaign,
+                        campaignState,
+                        row,
+                        node),
                 readFlags(row.flagsJson()),
                 row.createdAtMs(),
                 row.updatedAtMs());
+    }
+
+    private CampaignState campaignState(
+            CampaignPackage campaign,
+            String raw) {
+        if (campaign == null) {
+            return CampaignState.empty().phase("legacy");
+        }
+        if (raw == null || raw.isBlank() || "null".equals(raw)) {
+            return CampaignRules.start(campaign, "", "");
+        }
+        try {
+            JsonNode stored = objectMapper.readTree(raw);
+            if (!stored.isObject()) {
+                return CampaignRules.start(campaign, "", "");
+            }
+            List<CampaignState.DirectiveOrder> orders = new ArrayList<>();
+            for (JsonNode order : stored.path("directives")) {
+                orders.add(new CampaignState.DirectiveOrder(
+                        order.path("directiveId").asText(""),
+                        order.path("timing").asText(""),
+                        order.path("cost").asInt(0),
+                        order.path("status").asText("queued"),
+                        order.path("appliedTurn").asInt(0)));
+            }
+            return new CampaignState(
+                    stored.path("schemaVersion").asInt(1),
+                    stored.path("rulesVersion").asText("campaign-v1"),
+                    stored.path("dayId").asText(""),
+                    stored.path("phase").asText("title"),
+                    stored.path("preparationRouteId").asText(""),
+                    stored.path("operationRouteId").asText(""),
+                    stored.path("taskId").asText(""),
+                    stored.path("activeNodeId").asText(""),
+                    stored.path("nextNodeVersion").asInt(0),
+                    stored.path("routeCostSpent").asInt(0),
+                    stored.path("availableAp").asInt(0),
+                    orders,
+                    stringValues(stored.path("flags")),
+                    stored.path("reportId").asText(""),
+                    stored.path("incidence").asText(""),
+                    stored.path("reportDay").asInt(0),
+                    stored.path("nextDayTaskId").asText(""),
+                    stored.path("epilogueId").asText(""),
+                    stringValues(stored.path("recollectionIds")));
+        } catch (RuntimeException exception) {
+            return CampaignRules.start(campaign, "", "");
+        }
+    }
+
+    private Map<String, Boolean> toFlagMap(List<String> values) {
+        Map<String, Boolean> flags = new HashMap<>();
+        for (String value : values) {
+            flags.put(value, true);
+        }
+        return flags;
+    }
+
+    private List<String> stringValues(JsonNode node) {
+        List<String> values = new ArrayList<>();
+        if (!node.isArray()) {
+            return values;
+        }
+        for (JsonNode value : node) {
+            if (value.isString() && !value.stringValue().isBlank()) {
+                values.add(value.stringValue());
+            }
+        }
+        return List.copyOf(values);
+    }
+
+    private AdventureDtos.CampaignView campaignView(
+            CampaignPackage campaign,
+            CampaignState state,
+            AdventureRunRow row,
+            AdventurePackageReader.AdventureNode node) {
+        if (campaign == null) {
+            return new AdventureDtos.CampaignView(
+                    "legacy",
+                    "",
+                    0,
+                    "",
+                    "legacy",
+                    "",
+                    "",
+                    "",
+                    "",
+                    "",
+                    0,
+                    0,
+                    0,
+                    "",
+                    "",
+                    "",
+                    node.nodeId(),
+                    List.of(),
+                    List.of(),
+                    List.of(),
+                    List.of(),
+                    List.of(),
+                    "",
+                    null,
+                    "",
+                    "",
+                    "",
+                    "",
+                    List.of(),
+                    List.of());
+        }
+        List<String> flagValues = List.copyOf(readFlags(row.flagsJson()).keySet());
+        CampaignPackage.Day day =
+                CampaignRules.requireDay(campaign, CampaignRules.dayNumber(state));
+        if (day == null) {
+            day = campaign.days().isEmpty() ? null : campaign.days().get(0);
+        }
+        CampaignPackage.Day resolvedDay = day == null
+                ? null
+                : day.variantFor(
+                        state.preparationRouteId(),
+                        state.operationRouteId());
+        CampaignPackage.Day taskDay = day;
+        List<CampaignPackage.Task> visibleTasks = taskDay == null
+                ? List.of()
+                : campaign.tasks().stream()
+                        .filter(task -> taskDay.taskIds().contains(task.taskId()))
+                        .toList();
+        List<AdventureDtos.CampaignTaskView> tasks = new ArrayList<>();
+        for (CampaignPackage.Task task : visibleTasks) {
+            boolean available = CampaignRules.taskAvailable(task, flagValues);
+            tasks.add(new AdventureDtos.CampaignTaskView(
+                    task.taskId(),
+                    task.regionId(),
+                    task.title(),
+                    task.brief(),
+                    task.deadline(),
+                    task.rewards(),
+                    task.missed(),
+                    task.sourceText(),
+                    task.sourceTranslation(),
+                    task.preparationCost(),
+                    task.operationCost(),
+                    task.recommendedFlag(),
+                    task.mapDelta(),
+                    available,
+                    available ? "" : "缺少前一日情报，当前路线无法承接"));
+        }
+        List<AdventureDtos.CampaignRouteView> preparations =
+                campaign.routes().stream()
+                        .filter(route -> "preparation".equals(route.kind()))
+                        .filter(route -> state.taskId().isBlank()
+                                || route.taskId().isBlank()
+                                || state.taskId().equals(route.taskId()))
+                        .map(route -> new AdventureDtos.CampaignRouteView(
+                                route.routeId(),
+                                route.nodeId(),
+                                route.label(),
+                                route.hint(),
+                                route.kind(),
+                                route.cost(),
+                                route.clues()))
+                        .toList();
+        List<AdventureDtos.CampaignRouteView> operations =
+                campaign.routes().stream()
+                        .filter(route -> "operation".equals(route.kind()))
+                        .filter(route -> state.taskId().isBlank()
+                                || route.taskId().isBlank()
+                                || state.taskId().equals(route.taskId()))
+                        .map(route -> new AdventureDtos.CampaignRouteView(
+                                route.routeId(),
+                                route.nodeId(),
+                                route.label(),
+                                route.hint(),
+                                route.kind(),
+                                route.cost(),
+                                route.clues()))
+                        .toList();
+        List<AdventureDtos.CampaignDirectiveView> directives =
+                CampaignRules.directivesForTask(campaign, state.taskId()).stream()
+                        .map(directive -> new AdventureDtos.CampaignDirectiveView(
+                                directive.directiveId(),
+                                directive.companionKey(),
+                                directive.label(),
+                                directive.commandText(),
+                                directive.commandMeaning(),
+                                directive.timingLabel(),
+                                directive.timings(),
+                                directive.cost(),
+                                directive.effectBefore(),
+                                directive.effectAfter(),
+                                directive.effectUntil(),
+                                directive.evidence(),
+                                directive.apLabel()))
+                        .toList();
+        List<AdventureDtos.CampaignOrderView> orders =
+                state.directives().stream()
+                        .map(order -> {
+                            CampaignPackage.Directive directive =
+                                    CampaignRules.requireDirective(
+                                            campaign,
+                                            order.directiveId());
+                            String resultText = directive == null
+                                    ? ""
+                                    : CampaignRules.timingBonus(
+                                            directive,
+                                            order.timing());
+                            return new AdventureDtos.CampaignOrderView(
+                                    order.directiveId(),
+                                    order.timing(),
+                                    order.cost(),
+                                    order.status(),
+                                    order.appliedTurn(),
+                                    resultText);
+                        })
+                        .toList();
+        CampaignPackage.Epilogue epilogue =
+                CampaignRules.epilogue(campaign, state.epilogueId());
+        CampaignPackage.Task reportTask =
+                CampaignRules.requireTask(campaign, state.taskId());
+        CampaignPackage.Day reportDay =
+                CampaignRules.requireDay(campaign, state.reportDay());
+        CampaignPackage.Task nextTask =
+                CampaignRules.requireTask(campaign, state.nextDayTaskId());
+        String nextPreview = reportDay == null || nextTask == null
+                ? ""
+                : reportDay.briefing();
+        List<String> recollections = state.recollectionIds();
+        if (epilogue != null) {
+            recollections = CampaignRules.merge(
+                    recollections,
+                    epilogue.recollectionIds());
+        }
+        return new AdventureDtos.CampaignView(
+                campaign.version().rulesVersion(),
+                state.dayId(),
+                CampaignRules.dayNumber(state),
+                resolvedDay == null ? "" : resolvedDay.title(),
+                state.phase(),
+                resolvedDay == null ? "" : resolvedDay.briefing(),
+                resolvedDay == null ? "" : resolvedDay.preparation(),
+                resolvedDay == null ? "" : resolvedDay.operation(),
+                resolvedDay == null ? "" : resolvedDay.stronghold(),
+                resolvedDay == null ? "" : resolvedDay.journalPlace(),
+                CampaignRules.DAY_AP,
+                Math.min(CampaignRules.DAY_AP, state.routeCostSpent()),
+                state.availableAp(),
+                state.taskId(),
+                state.preparationRouteId(),
+                state.operationRouteId(),
+                state.activeNodeId(),
+                tasks,
+                preparations,
+                operations,
+                directives,
+                orders,
+                state.incidence(),
+                "report".equals(state.phase()) || "epilogue".equals(state.phase())
+                        ? new AdventureDtos.CampaignReport(
+                                state.reportId(),
+                                state.reportDay(),
+                                state.taskId(),
+                                state.preparationRouteId(),
+                                state.operationRouteId(),
+                                state.incidence(),
+                                reportTask == null ? "" : reportTask.sourceText(),
+                                reportTask == null ? "" : reportTask.sourceTranslation(),
+                                epilogue == null ? "" : epilogue.letterText(),
+                                epilogue == null ? "" : epilogue.letterTranslation(),
+                                CampaignRules.reportLines(
+                                        campaign,
+                                        state.preparationRouteId(),
+                                        state.operationRouteId(),
+                                        state.incidence()).stream()
+                                        .map(CampaignPackage.ReportLine::text)
+                                        .toList(),
+                                reportTask == null ? List.of() : reportTask.missed(),
+                                state.nextDayTaskId(),
+                                nextPreview)
+                        : null,
+                epilogue == null ? "" : epilogue.endingId(),
+                epilogue == null ? "" : epilogue.title(),
+                epilogue == null ? "" : epilogue.letterText(),
+                epilogue == null ? "" : epilogue.letterTranslation(),
+                recollections,
+                flagValues);
+    }
+
+    private String campaignDayNode(
+            CampaignPackage campaign,
+            CampaignState state) {
+        CampaignPackage.Day day =
+                CampaignRules.requireDay(campaign, CampaignRules.dayNumber(state));
+        if (day == null) {
+            throw conflict("CAMPAIGN_DAY_UNKNOWN", "战役没有对应的行动日");
+        }
+        if (!day.campaignEnabled()) {
+            return day.legacyNodeId().isBlank()
+                    ? campaign.startNodeId()
+                    : day.legacyNodeId();
+        }
+        return day.startNodeId();
+    }
+
+    private String campaignFinaleNode(
+            CampaignPackage campaign,
+            CampaignState state) {
+        CampaignPackage.Day day =
+                CampaignRules.requireDay(campaign, CampaignRules.dayNumber(state));
+        if (day == null || day.finaleNodeId().isBlank()) {
+            throw conflict("CAMPAIGN_FINALE_MISSING", "战役没有可进入的结局节点");
+        }
+        return day.finaleNodeId();
+    }
+
+    private String campaignReportNode(
+            CampaignPackage campaign,
+            CampaignState state) {
+        CampaignPackage.Day day =
+                CampaignRules.requireDay(campaign, CampaignRules.dayNumber(state));
+        if (day == null || day.strongholdNodeId().isBlank()) {
+            throw conflict("CAMPAIGN_REPORT_NODE_MISSING", "战役没有可用战报检查点");
+        }
+        return day.strongholdNodeId();
+    }
+
+    private String campaignIncidence(
+            CampaignPackage campaign,
+            CampaignState state) {
+        for (CampaignState.DirectiveOrder order : state.directives()) {
+            if (!"resolved".equals(order.status())) {
+                continue;
+            }
+            if ("before".equals(order.timing())) {
+                return "early";
+            }
+            if ("after".equals(order.timing())) {
+                return "docked";
+            }
+            return "lit";
+        }
+        return "missed";
+    }
+
+    private List<String> campaignRecollectionIds(
+            CampaignPackage campaign,
+            CampaignState state) {
+        CampaignPackage.Day day =
+                CampaignRules.requireDay(campaign, CampaignRules.dayNumber(state));
+        if (day == null || state.taskId().isBlank()) {
+            return List.of();
+        }
+        return List.of(state.taskId() + "-" + state.incidence());
     }
 
     private AdventureDtos.Character toCharacterView(

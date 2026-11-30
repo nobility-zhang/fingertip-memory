@@ -14,7 +14,8 @@ public interface AdventureMapper {
                    content_version, content_hash, entry_node_id, current_node_id,
                    session_id, companion_key, status, active_slot,
                    source_completion_id, run_version,
-                   flags_json, deck_json, battle_id, created_at_ms, updated_at_ms
+                   flags_json, campaign_json, deck_json, battle_id,
+                   created_at_ms, updated_at_ms
             FROM fm_adventure_run
             WHERE owner_id = #{ownerId} AND active_slot = #{installationId}
             """)
@@ -27,7 +28,8 @@ public interface AdventureMapper {
                    content_version, content_hash, entry_node_id, current_node_id,
                    session_id, companion_key, status, active_slot,
                    source_completion_id, run_version,
-                   flags_json, deck_json, battle_id, created_at_ms, updated_at_ms
+                   flags_json, campaign_json, deck_json, battle_id,
+                   created_at_ms, updated_at_ms
             FROM fm_adventure_run
             WHERE owner_id = #{ownerId} AND id = #{runId}
             FOR UPDATE
@@ -41,7 +43,8 @@ public interface AdventureMapper {
                    content_version, content_hash, entry_node_id, current_node_id,
                    session_id, companion_key, status, active_slot,
                    source_completion_id, run_version,
-                   flags_json, deck_json, battle_id, created_at_ms, updated_at_ms
+                   flags_json, campaign_json, deck_json, battle_id,
+                   created_at_ms, updated_at_ms
             FROM fm_adventure_run
             WHERE owner_id = #{ownerId} AND id = #{runId}
             """)
@@ -54,7 +57,8 @@ public interface AdventureMapper {
                    content_version, content_hash, entry_node_id, current_node_id,
                    session_id, companion_key, status, active_slot,
                    source_completion_id, run_version,
-                   flags_json, deck_json, battle_id, created_at_ms, updated_at_ms
+                   flags_json, campaign_json, deck_json, battle_id,
+                   created_at_ms, updated_at_ms
             FROM fm_adventure_run
             WHERE owner_id = #{ownerId} AND active_slot IS NOT NULL
             ORDER BY updated_at_ms DESC, id ASC
@@ -70,13 +74,15 @@ public interface AdventureMapper {
               content_version, content_hash, entry_node_id, current_node_id,
               session_id, companion_key, status, active_slot,
               source_completion_id, run_version,
-              flags_json, deck_json, battle_id, created_at_ms, updated_at_ms
+              flags_json, campaign_json, deck_json, battle_id,
+              created_at_ms, updated_at_ms
             ) VALUES (
               #{ownerId}, #{id}, #{dataEpoch}, #{installationId}, #{namespaceId}, #{bookId},
               #{contentVersion}, #{contentHash}, #{entryNodeId}, #{currentNodeId},
               #{sessionId}, #{companionKey}, #{status}, #{activeSlot},
               #{sourceCompletionId}, #{runVersion}, CAST(#{flagsJson} AS JSON),
-              CAST(#{deckJson} AS JSON), #{battleId},
+              CAST(#{campaignJson} AS JSON), CAST(#{deckJson} AS JSON),
+              #{battleId},
               #{createdAtMs}, #{updatedAtMs}
             )
             """)
@@ -99,6 +105,7 @@ public interface AdventureMapper {
                 companion_key = #{row.companionKey},
                 run_version = #{row.runVersion},
                 flags_json = CAST(#{row.flagsJson} AS JSON),
+                campaign_json = CAST(#{row.campaignJson} AS JSON),
                 deck_json = CAST(#{row.deckJson} AS JSON),
                 battle_id = #{row.battleId},
                 updated_at_ms = #{row.updatedAtMs}

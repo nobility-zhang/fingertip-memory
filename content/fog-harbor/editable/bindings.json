@@ -1,0 +1,56 @@
+{
+  "bindings": [
+    {
+      "nodeId": "harbor.first-captain-note",
+      "wordKeys": [
+        "dock",
+        "bell",
+        "after"
+      ]
+    },
+    {
+      "nodeId": "harbor.second-note",
+      "wordKeys": [
+        "ferry",
+        "pier",
+        "before"
+      ]
+    },
+    {
+      "nodeId": "harbor.prepare-ferryman",
+      "wordKeys": [
+        "lamp"
+      ]
+    },
+    {
+      "nodeId": "harbor.prepare-lighthouse",
+      "wordKeys": [
+        "light"
+      ]
+    },
+    {
+      "nodeId": "harbor.breakwater",
+      "wordKeys": [
+        "gate"
+      ]
+    },
+    {
+      "nodeId": "harbor.lighthouse-path",
+      "wordKeys": [
+        "safe"
+      ]
+    },
+    {
+      "nodeId": "harbor.day2-prepare-post",
+      "wordKeys": [
+        "mail"
+      ]
+    },
+    {
+      "nodeId": "harbor.day3-prepare",
+      "wordKeys": [
+        "until"
+      ]
+    }
+  ]
+}

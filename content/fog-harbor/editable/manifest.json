@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "namespace": "fm.official",
+  "bookId": "fog-harbor",
+  "contentVersion": "1.0.0",
+  "title": "雾港来信",
+  "engineRange": {
+    "minInclusive": "0.4.0",
+    "maxExclusive": "0.5.0"
+  },
+  "entryNodeId": "harbor.title",
+  "seriesId": "starlight-brigade",
+  "capabilities": [
+    "card-battle-v1",
+    "campaign-v1"
+  ],
+  "requires": []
+}

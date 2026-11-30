@@ -1,0 +1,31 @@
+{
+  "encounters": [
+    {
+      "encounterId": "fog-ferry",
+      "battleRulesVersion": "card-battle-v1",
+      "rewardCardIds": [
+        "observe-signpost",
+        "companion-guard",
+        "herb-pouch"
+      ]
+    },
+    {
+      "encounterId": "fog-mail-ghost",
+      "battleRulesVersion": "card-battle-v1",
+      "rewardCardIds": [
+        "herb-pouch",
+        "observe-signpost",
+        "traveler-strike"
+      ]
+    },
+    {
+      "encounterId": "fog-two-ships",
+      "battleRulesVersion": "card-battle-v1",
+      "rewardCardIds": [
+        "party-strike",
+        "observe-signpost",
+        "ember-rune"
+      ]
+    }
+  ]
+}
