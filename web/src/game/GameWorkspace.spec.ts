@@ -427,12 +427,12 @@ describe('GameWorkspace', () => {
     liaChoice?.click();
     await nextTick();
     const start = [...root.querySelectorAll('button')].find(
-      (button) => button.textContent?.includes('开始第一章'),
+      (button) => button.textContent?.includes('开始旅程'),
     );
     start?.click();
 
     await vi.waitFor(() => {
-      expect(root.querySelector('[data-node-id="inn.arrival"]')).not.toBeNull();
+      expect(root.querySelector('.adventure-journey')).not.toBeNull();
       expect(root.textContent).toContain('信纸边缘又淡了一角');
       expect(api.startAdventure).toHaveBeenCalledWith(
         expect.objectContaining({

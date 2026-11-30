@@ -127,6 +127,14 @@ const {
   claimReward: claimAdventureReward,
   selectCompanion: selectAdventureCompanion,
   completeChapter: completeAdventureChapter,
+  selectTask: selectAdventureTask,
+  selectRoute: selectAdventureRoute,
+  startOperation: startAdventureOperation,
+  queueDirective: queueAdventureDirective,
+  enterStronghold: enterAdventureStronghold,
+  finishDay: finishAdventureDay,
+  nextDay: nextAdventureDay,
+  openEpilogue: openAdventureEpilogue,
   reset: resetAdventure,
   dispose: disposeAdventure,
 } = useAdventureJourney({
@@ -602,9 +610,18 @@ onBeforeUnmount(() => {
       @claim-reward="claimAdventureReward"
       @select-companion="selectAdventureCompanion"
       @complete="completeAdventureChapter"
+      @select-task="selectAdventureTask"
+      @select-route="selectAdventureRoute"
+      @start-operation="startAdventureOperation"
+      @queue-directive="queueAdventureDirective"
+      @enter-stronghold="enterAdventureStronghold"
+      @finish-day="finishAdventureDay"
+      @next-day="nextAdventureDay"
+      @open-epilogue="openAdventureEpilogue"
       @replay="replayAdventure"
       @exit="leaveAdventureToLobby"
       @session-changed="setAdventureSession"
+      @classic-study="emit('classic-study')"
     />
 
     <GameTrainingStage

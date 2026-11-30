@@ -413,7 +413,7 @@ describe('InnLobby', () => {
     await nextTick();
 
     const start = [...newRoot.querySelectorAll('button')].find(
-      (button) => button.textContent?.includes('开始第一章'),
+      (button) => button.textContent?.includes('开始旅程'),
     );
     start?.click();
     expect(startAdventure).toHaveBeenCalledWith({
@@ -476,7 +476,7 @@ describe('InnLobby', () => {
     select!.dispatchEvent(new Event('change'));
     await nextTick();
     expect(root.textContent).toContain('尚未满足前作条件');
-    expect(buttonByText(root, '开始第一章').disabled).toBe(true);
+    expect(buttonByText(root, '开始旅程').disabled).toBe(true);
 
     mountedApp.unmount();
     document.body.innerHTML = '';
@@ -505,7 +505,7 @@ describe('InnLobby', () => {
     readySelect!.value = sequel.id;
     readySelect!.dispatchEvent(new Event('change'));
     await nextTick();
-    buttonByText(readyRoot, '开始第一章').click();
+    buttonByText(readyRoot, '开始旅程').click();
     expect(startAdventure).toHaveBeenCalledWith({
       installationId: sequel.id,
       sourceCompletionId: completion.id,

@@ -23,6 +23,8 @@ import {
   type SessionEnvelope,
 } from '../api/client';
 import BridgeBattlePanel from '../battle/BridgeBattlePanel.vue';
+import CampaignStage from '../campaign/CampaignStage.vue';
+import { campaignForRun } from '../campaign/runtime';
 import CompanionPortrait from '../companions/CompanionPortrait.vue';
 import type {
   CompanionCostumeId,
@@ -72,9 +74,26 @@ const emit = defineEmits<{
   exit: [];
   replay: [];
   'session-changed': [session: SessionEnvelope];
+  'select-task': [taskId: string];
+  'select-route': [routeId: string];
+  'start-operation': [];
+  'queue-directive': [
+    directiveId: string,
+    timing: 'before' | 'after' | 'until',
+  ];
+  'enter-stronghold': [];
+  'finish-day': [incidence: string];
+  'next-day': [];
+  'open-epilogue': [];
+  'classic-study': [];
 }>();
 
 const node = computed(() => props.run.currentNode);
+const campaign = computed(() => campaignForRun(props.run, node.value));
+const showCampaign = ref(true);
+const campaignPrayer = computed(
+  () => campaign.value.rulesVersion === 'campaign-v1',
+);
 const lineIndex = ref(0);
 const fixedHash = computed(() => props.run.contentHash.slice(0, 8));
 const storyLine = computed(() => lineAt(
@@ -392,8 +411,36 @@ onBeforeUnmount(() => {
         正在读取冒险检查点...
       </div>
 
+      <CampaignStage
+        v-if="campaignPrayer && showCampaign"
+        :run="run"
+        :companions="runtimeCompanions.filter((candidate) =>
+          run.unlockedCharacters.includes(candidate.id))"
+        :busy="busy"
+        :error="error"
+        :notice="notice"
+        :reduce-motion="reduceMotion"
+        @select-task="emit('select-task', $event)"
+        @select-route="emit('select-route', $event)"
+        @start-operation="emit('start-operation')"
+        @enter-steady="
+          (showCampaign = false);
+          emit('start-operation')
+        "
+        @queue-directive="
+          (directiveId: string, timing: 'before' | 'after' | 'until') =>
+            emit('queue-directive', directiveId, timing)
+        "
+        @finish-day="emit('finish-day', $event)"
+        @next-day="emit('next-day')"
+        @open-story="showCampaign = false"
+        @open-report="showCampaign = true"
+        @open-epilogue="emit('open-epilogue')"
+        @classic-study="emit('classic-study')"
+      />
+
       <section
-        v-else-if="run.rewardOffer"
+        v-if="!loading && !(campaignPrayer && showCampaign) && run.rewardOffer"
         class="reward-offer"
         aria-labelledby="reward-offer-title"
       >
@@ -415,7 +462,13 @@ onBeforeUnmount(() => {
       </section>
 
       <BridgeBattlePanel
-        v-else-if="node.type === 'encounter' && battleReady && battleCompanionKey"
+        v-if="
+          !loading &&
+            !(campaignPrayer && showCampaign) &&
+            node.type === 'encounter' &&
+            battleReady &&
+            battleCompanionKey
+        "
         :api="api"
         :session="session!"
         :companion-key="battleCompanionKey"
@@ -436,7 +489,12 @@ onBeforeUnmount(() => {
       />
 
       <div
-        v-else-if="node.type === 'encounter' && run.battleId"
+        v-if="
+          !loading &&
+            !(campaignPrayer && showCampaign) &&
+            node.type === 'encounter' &&
+            run.battleId
+        "
         class="journey-loading"
         role="status"
       >
@@ -444,7 +502,13 @@ onBeforeUnmount(() => {
       </div>
 
       <div
-        v-else
+        v-if="
+          !loading &&
+            !(campaignPrayer && showCampaign) &&
+            run.rewardOffer === undefined &&
+            !(node.type === 'encounter' && run.battleId) &&
+            !(node.type === 'encounter' && battleReady)
+        "
         class="journey-stage"
         :data-line-id="storyLine.line.lineId"
         :data-speaker="storyLine.line.speaker"
@@ -526,11 +590,26 @@ onBeforeUnmount(() => {
               type="button"
               class="journey-primary"
               :disabled="busy"
-              @click="emit('start-encounter')"
+              @click="
+                campaignPrayer
+                  ? emit('start-operation')
+                  : emit('start-encounter')
+              "
             >
               <Play :size="18" aria-hidden="true" />
-              开始{{ scene.label }}战斗
+              {{
+                campaignPrayer
+                  ? '进入接应战斗'
+                  : `开始${scene.label}战斗`
+              }}
             </button>
+            <p v-if="campaignPrayer" class="line-hint">
+              {{
+                campaign.orders.length > 0
+                  ? `已排队：${campaign.orders.map((order) => order.timing).join(' → ')}`
+                  : '尚未安排灯与铃。可以回到作战桌先排队，再进入战斗。'
+              }}
+            </p>
           </div>
 
           <div v-else-if="node.type === 'chapter-end'" class="encounter-actions">
@@ -647,6 +726,15 @@ onBeforeUnmount(() => {
             <p>{{ sceneCompanion.dialogue.training }}</p>
           </div>
         </div>
+      </div>
+
+      <div v-if="campaignPrayer" class="campaign-switch">
+        <button
+          type="button"
+          @click="showCampaign = true"
+        >
+          回到作战桌与战报
+        </button>
       </div>
     </template>
   </section>

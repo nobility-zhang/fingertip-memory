@@ -66,7 +66,9 @@ public final class AdventureDtos {
             String hint,
             String kind,
             int cost,
-            List<String> clues) {
+            List<String> clues,
+            String sourceText,
+            String sourceTranslation) {
     }
 
     public record CampaignTaskView(

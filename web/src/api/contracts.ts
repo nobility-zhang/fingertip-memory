@@ -379,6 +379,121 @@ export interface AdventureRewardOfferView {
   choices: AdventureRewardChoiceView[];
 }
 
+export interface CampaignTaskView {
+  taskId: string;
+  regionId: string;
+  title: string;
+  brief: string;
+  deadline: string;
+  rewards: string[];
+  missed: string[];
+  sourceText: string;
+  sourceTranslation: string;
+  preparationCost: number;
+  operationCost: number;
+  recommendedFlag: string;
+  mapDelta: string;
+  available: boolean;
+  unavailableReason: string;
+}
+
+export interface CampaignRouteView {
+  routeId: string;
+  nodeId: string;
+  label: string;
+  hint: string;
+  kind: 'preparation' | 'operation';
+  cost: number;
+  clues: string[];
+  sourceText: string;
+  sourceTranslation: string;
+}
+
+export interface CampaignDirectiveView {
+  directiveId: string;
+  companionKey: string;
+  label: string;
+  commandText: string;
+  commandMeaning: string;
+  timingLabel: string;
+  timings: Array<'before' | 'after' | 'until'>;
+  cost: number;
+  effectBefore: string;
+  effectAfter: string;
+  effectUntil: string;
+  evidence: string;
+  apLabel: string;
+}
+
+export interface CampaignOrderView {
+  directiveId: string;
+  timing: 'before' | 'after' | 'until';
+  cost: number;
+  status: 'queued' | 'resolved';
+  appliedTurn: number;
+  resultText: string;
+}
+
+export interface CampaignReportView {
+  reportId: string;
+  day: number;
+  taskId: string;
+  preparationRouteId: string;
+  operationRouteId: string;
+  incidence: string;
+  sourceText: string;
+  sourceTranslation: string;
+  letterText: string;
+  letterTranslation: string;
+  effects: string[];
+  missed: string[];
+  nextDayTaskId: string;
+  nextDayPreview: string;
+}
+
+export type CampaignPhase =
+  | 'title'
+  | 'preparation'
+  | 'operation'
+  | 'stronghold'
+  | 'report'
+  | 'epilogue'
+  | 'completed'
+  | 'legacy';
+
+export interface CampaignView {
+  rulesVersion: string;
+  dayId: string;
+  day: number;
+  dayTitle: string;
+  phase: CampaignPhase;
+  briefing: string;
+  preparationText: string;
+  operationText: string;
+  strongholdText: string;
+  journalPlace: string;
+  apMax: number;
+  apUsed: number;
+  apRemaining: number;
+  selectedTaskId: string;
+  preparationRouteId: string;
+  operationRouteId: string;
+  activeRouteNodeId: string;
+  tasks: CampaignTaskView[];
+  preparations: CampaignRouteView[];
+  operations: CampaignRouteView[];
+  directives: CampaignDirectiveView[];
+  orders: CampaignOrderView[];
+  incidence: string;
+  report: CampaignReportView | null;
+  endingId: string;
+  endingTitle: string;
+  letterText: string;
+  letterTranslation: string;
+  recollections: string[];
+  flags: string[];
+}
+
 export interface AdventureRunView {
   id: string;
   installationId: string;
@@ -400,6 +515,7 @@ export interface AdventureRunView {
   scenes?: AdventureSceneView[];
   sourceCompletionId?: string;
   rewardOffer?: AdventureRewardOfferView;
+  campaign?: CampaignView;
   flags: Record<string, boolean>;
   createdAtMs: number;
   updatedAtMs: number;
@@ -981,10 +1097,23 @@ export interface AccountClient {
         | 'resolve-encounter'
         | 'claim-reward'
         | 'select-companion'
-        | 'complete';
+        | 'complete'
+        | 'begin-day'
+        | 'select-task'
+        | 'select-route'
+        | 'start-operation'
+        | 'enter-stronghold'
+        | 'queue-directive'
+        | 'finish-day'
+        | 'next-day'
+        | 'open-epilogue';
       choiceId?: string;
       battleId?: string;
       companionKey?: string;
+      routeId?: string;
+      directiveId?: string;
+      timing?: 'before' | 'after' | 'until';
+      incidence?: string;
     },
   ): Promise<AdventureActionResult>;
   previewContentPackage(file: File): Promise<ContentPackagePreview>;

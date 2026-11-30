@@ -480,7 +480,13 @@ function compareVersions(left: string, right: string): number {
           >
             <RotateCcw v-if="activeAdventure" :size="18" aria-hidden="true" />
             <Play v-else :size="18" aria-hidden="true" />
-            <span>{{ activeAdventure ? '继续冒险' : '开始第一章' }}</span>
+            <span>
+              {{
+                activeAdventure
+                  ? `继续冒险 · 最近检查点 v${activeAdventure.runVersion}`
+                  : '开始旅程'
+              }}
+            </span>
             <ArrowRight :size="18" aria-hidden="true" />
           </button>
         </div>

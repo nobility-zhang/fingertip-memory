@@ -1821,7 +1821,9 @@ public class AdventureService {
                                 route.hint(),
                                 route.kind(),
                                 route.cost(),
-                                route.clues()))
+                                route.clues(),
+                                route.sourceText(),
+                                route.sourceTranslation()))
                         .toList();
         List<AdventureDtos.CampaignRouteView> operations =
                 campaign.routes().stream()
@@ -1836,7 +1838,9 @@ public class AdventureService {
                                 route.hint(),
                                 route.kind(),
                                 route.cost(),
-                                route.clues()))
+                                route.clues(),
+                                route.sourceText(),
+                                route.sourceTranslation()))
                         .toList();
         List<AdventureDtos.CampaignDirectiveView> directives =
                 CampaignRules.directivesForTask(campaign, state.taskId()).stream()

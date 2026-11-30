@@ -58,6 +58,18 @@ export interface AdventureJourney {
   claimReward(choiceId: string): Promise<void>;
   selectCompanion(companionKey: string): Promise<void>;
   completeChapter(): Promise<void>;
+  beginDay(): Promise<void>;
+  selectTask(taskId: string): Promise<void>;
+  selectRoute(routeId: string): Promise<void>;
+  startOperation(): Promise<void>;
+  queueDirective(
+    directiveId: string,
+    timing: 'before' | 'after' | 'until',
+  ): Promise<void>;
+  enterStronghold(): Promise<void>;
+  finishDay(incidence: string): Promise<void>;
+  nextDay(): Promise<void>;
+  openEpilogue(): Promise<void>;
   reset(): void;
   dispose(): void;
 }
@@ -297,10 +309,25 @@ export function useAdventureJourney({
       | 'resolve-encounter'
       | 'claim-reward'
       | 'select-companion'
-      | 'complete',
+      | 'complete'
+      | 'begin-day'
+      | 'select-task'
+      | 'select-route'
+      | 'start-operation'
+      | 'enter-stronghold'
+      | 'queue-directive'
+      | 'finish-day'
+      | 'next-day'
+      | 'open-epilogue',
     choiceId?: string,
     battleId?: string,
     companionKey?: string,
+    extra: {
+      routeId?: string;
+      directiveId?: string;
+      timing?: 'before' | 'after' | 'until';
+      incidence?: string;
+    } = {},
   ): Promise<void> {
     const current = run.value;
     if (current === undefined || busy.value) {
@@ -320,6 +347,10 @@ export function useAdventureJourney({
         choiceId ?? '',
         battleId ?? '',
         companionKey ?? '',
+        extra.routeId ?? '',
+        extra.directiveId ?? '',
+        extra.timing ?? '',
+        extra.incidence ?? '',
       ].join(':'),
     );
     try {
@@ -332,6 +363,7 @@ export function useAdventureJourney({
           choiceId,
           battleId,
           companionKey,
+          ...extra,
         },
       );
       if (requestGeneration !== generation) {
@@ -420,6 +452,66 @@ export function useAdventureJourney({
     await submitAction('complete', 'complete');
   }
 
+  async function beginDay(): Promise<void> {
+    await submitAction('begin-day', 'begin-day');
+  }
+
+  async function selectTask(taskId: string): Promise<void> {
+    await submitAction(`select-task:${taskId}`, 'select-task', taskId);
+  }
+
+  async function selectRoute(routeId: string): Promise<void> {
+    await submitAction(
+      `select-route:${routeId}`,
+      'select-route',
+      undefined,
+      undefined,
+      undefined,
+      { routeId },
+    );
+  }
+
+  async function startOperation(): Promise<void> {
+    await submitAction('start-operation', 'start-operation');
+  }
+
+  async function queueDirective(
+    directiveId: string,
+    timing: 'before' | 'after' | 'until',
+  ): Promise<void> {
+    await submitAction(
+      `queue-directive:${directiveId}:${timing}`,
+      'queue-directive',
+      undefined,
+      undefined,
+      undefined,
+      { directiveId, timing },
+    );
+  }
+
+  async function enterStronghold(): Promise<void> {
+    await submitAction('enter-stronghold', 'enter-stronghold');
+  }
+
+  async function finishDay(incidence: string): Promise<void> {
+    await submitAction(
+      `finish-day:${incidence}`,
+      'finish-day',
+      undefined,
+      undefined,
+      undefined,
+      { incidence },
+    );
+  }
+
+  async function nextDay(): Promise<void> {
+    await submitAction('next-day', 'next-day');
+  }
+
+  async function openEpilogue(): Promise<void> {
+    await submitAction('open-epilogue', 'open-epilogue');
+  }
+
   async function claimReward(choiceId: string): Promise<void> {
     await submitAction(
       `claim-reward:${choiceId}`,
@@ -480,6 +572,15 @@ export function useAdventureJourney({
     claimReward,
     selectCompanion,
     completeChapter,
+    beginDay,
+    selectTask,
+    selectRoute,
+    startOperation,
+    queueDirective,
+    enterStronghold,
+    finishDay,
+    nextDay,
+    openEpilogue,
     reset,
     dispose,
   };
@@ -500,6 +601,18 @@ function actionNotice(
   }
   if (action === 'select-companion') {
     return '带队伙伴已经更新，并在当前营地保存。';
+  }
+  if (action === 'select-task') {
+    return '今日委托已经固定。接下来可以安排一次准备走访。';
+  }
+  if (action === 'select-route') {
+    return '路线已亮起。任务地图会把已走过的节点标成脚印。';
+  }
+  if (action === 'queue-directive') {
+    return '指令已排队；进入战斗后会按拍点冻结顺序。';
+  }
+  if (action === 'finish-day') {
+    return '本日战报已经写入；明日地图由实际路线与回信决定。';
   }
   switch (nodeType) {
     case 'chapter-end':
