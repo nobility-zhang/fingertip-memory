@@ -857,14 +857,20 @@
         {
           "nodeId": "harbor.day3-finale",
           "type": "chapter-end",
-          "endingId": "harbor-open",
-          "endingTitle": "雾后仍有回信",
           "sceneId": "coast-lighthouse",
           "title": "雾后仍有回信",
           "text": "雾散了，码头开放。愿下一封信抵达时，你们还能一起读清发信人。",
-          "inheritedFlags": [
-            "campaign.fog-rescue.docked",
-            "campaign.two-ships.until"
+          "choices": [
+            {
+              "choiceId": "ending-harbor-open",
+              "label": "收下港务站的开放回信",
+              "targetNodeId": "harbor.ending-open"
+            },
+            {
+              "choiceId": "ending-harbor-closed",
+              "label": "收下被退回的短讯",
+              "targetNodeId": "harbor.ending-closed"
+            }
           ]
         },
         {
@@ -888,6 +894,31 @@
               "label": "确认两船指令，进入最后接应",
               "targetNodeId": "harbor.final-encounter"
             }
+          ]
+        },
+        {
+          "nodeId": "harbor.ending-open",
+          "type": "chapter-end",
+          "endingId": "harbor-open",
+          "endingTitle": "雾后仍有回信",
+          "sceneId": "coast-lighthouse",
+          "title": "雾后仍有回信",
+          "text": "雾散了，码头开放。愿下一封信抵达时，你们还能一起读清发信人。",
+          "inheritedFlags": [
+            "campaign.fog-rescue.docked",
+            "campaign.two-ships.until"
+          ]
+        },
+        {
+          "nodeId": "harbor.ending-closed",
+          "type": "chapter-end",
+          "endingId": "harbor-closed",
+          "endingTitle": "关上的夜航",
+          "sceneId": "coast-lighthouse",
+          "title": "关上的夜航",
+          "text": "夜航关闭，但旅团把错拍带回了旅店。下一封信需要先读清发信人，再决定何时摇铃。",
+          "inheritedFlags": [
+            "campaign.fog-rescue.docked"
           ]
         }
       ]

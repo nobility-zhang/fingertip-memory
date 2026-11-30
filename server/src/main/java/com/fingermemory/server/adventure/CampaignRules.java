@@ -136,7 +136,10 @@ public final class CampaignRules {
                     "CAMPAIGN_AP_EXCEEDED",
                     "准备走访超出本日行动预算");
         }
-        return state.selectedTask(taskId).selectedPreparation("");
+        return state
+                .selectedTask(taskId)
+                .selectedPreparation("")
+                .directives(List.of(), DAY_AP);
     }
 
     public static CampaignState choosePreparation(
@@ -168,14 +171,33 @@ public final class CampaignRules {
                     "CAMPAIGN_AP_EXCEEDED",
                     "准备行动超出本日行动预算");
         }
-        return state.selectedPreparation(route.routeId());
+        return state
+                .selectedPreparation(route.routeId())
+                .route(route.nodeId(), route.cost(), DAY_AP - route.cost())
+                .phase("operation");
+    }
+
+    public static CampaignState repairDayAp(
+            CampaignState state,
+            CampaignPackage.Task task) {
+        if (!"preparation".equals(state.phase())
+                || state.taskId().isBlank()
+                || task == null) {
+            return state;
+        }
+        int expectedAp = Math.max(
+                0,
+                DAY_AP - Math.max(0, state.routeCostSpent()));
+        return expectedAp > state.availableAp()
+                ? state.directives(state.directives(), expectedAp)
+                : state;
     }
 
     public static CampaignState enterOperation(
             CampaignPackage campaign,
             CampaignState state,
             String startNodeId) {
-        if (!"preparation".equals(state.phase())) {
+        if (!"operation".equals(state.phase())) {
             throw new CampaignRuleException(
                     "CAMPAIGN_PHASE_INVALID",
                     "只能在准备阶段完成准备");
@@ -186,28 +208,27 @@ public final class CampaignRules {
                     "CAMPAIGN_TASK_REQUIRED",
                     "准备阶段必须选定一项委托");
         }
-        if (task.preparationCost() > DAY_AP) {
+        if (state.availableAp() < 0) {
             throw new CampaignRuleException(
                     "CAMPAIGN_AP_EXCEEDED",
                     "准备阶段超出行动预算");
         }
         return state.route(
-                        startNodeId,
-                        task.preparationCost(),
-                        Math.max(0, DAY_AP - task.preparationCost()))
-                .phase("operation");
+                startNodeId,
+                state.routeCostSpent(),
+                Math.max(0, DAY_AP - state.routeCostSpent()));
     }
 
     public static CampaignState chooseOperation(
             CampaignPackage campaign,
             CampaignState state,
-            String routeNodeId) {
+            String routeId) {
         if (!"operation".equals(state.phase())) {
             throw new CampaignRuleException(
                     "CAMPAIGN_PHASE_INVALID",
                     "只能作战阶段选择探索路线");
         }
-        CampaignPackage.Route route = routeAt(campaign, routeNodeId);
+        CampaignPackage.Route route = requireRoute(campaign, routeId);
         if (route == null) {
             throw new CampaignRuleException("CAMPAIGN_ROUTE_UNKNOWN", "探索路线不存在");
         }
@@ -227,16 +248,25 @@ public final class CampaignRules {
                     "CAMPAIGN_ROUTE_TASK_MISMATCH",
                     "路线不属于当前委托");
         }
-        if (state.routeCostSpent() + route.cost() + task.operationCost() > DAY_AP) {
+        if (state.routeCostSpent() + route.cost() > DAY_AP) {
             throw new CampaignRuleException(
                     "CAMPAIGN_AP_EXCEEDED",
                     "作战路线与任务合计超出行动预算");
         }
         if (!route.nextNodeId().isBlank()) {
             return state
-                    .selectedOperation(route.routeId());
+                    .selectedOperation(route.routeId())
+                    .route(
+                            route.nodeId(),
+                            state.routeCostSpent() + route.cost(),
+                            DAY_AP - state.routeCostSpent() - route.cost());
         }
-        return state.selectedOperation(route.routeId());
+        return state
+                .selectedOperation(route.routeId())
+                .route(
+                        route.nodeId(),
+                        state.routeCostSpent() + route.cost(),
+                        DAY_AP - state.routeCostSpent() - route.cost());
     }
 
     public static CampaignState enterStronghold(
@@ -348,6 +378,23 @@ public final class CampaignRules {
         return state.directives(orders, state.availableAp());
     }
 
+    public static String incidenceFor(
+            CampaignState state) {
+        for (CampaignState.DirectiveOrder order : state.directives()) {
+            if (!"resolved".equals(order.status())) {
+                continue;
+            }
+            if ("before".equals(order.timing())) {
+                return "early";
+            }
+            if ("after".equals(order.timing())) {
+                return "docked";
+            }
+            return "lit";
+        }
+        return "missed";
+    }
+
     public static String timingBonus(
             CampaignPackage.Directive directive,
             String timing) {
@@ -416,6 +463,7 @@ public final class CampaignRules {
                             requireDay(campaign, state.reportDay()).finaleNodeId(),
                             state.routeCostSpent(),
                             state.availableAp())
+                    .epilogue(epilogueKey(campaign, state.incidence()))
                     .phase("epilogue");
         }
         return state.nextDay(
@@ -432,6 +480,21 @@ public final class CampaignRules {
                 .filter(epilogue -> epilogue.endingId().equals(epilogueId))
                 .findFirst()
                 .orElse(null);
+    }
+
+    private static String epilogueKey(
+            CampaignPackage campaign,
+            String incidence) {
+        if ("missed".equals(incidence) || "early".equals(incidence)) {
+            for (CampaignPackage.Epilogue epilogue : campaign.epilogues()) {
+                if ("harbor-closed".equals(epilogue.endingId())) {
+                    return epilogue.endingId();
+                }
+            }
+        }
+        return campaign.epilogues().isEmpty()
+                ? ""
+                : campaign.epilogues().get(0).endingId();
     }
 
     public static List<CampaignPackage.ReportLine> reportLines(

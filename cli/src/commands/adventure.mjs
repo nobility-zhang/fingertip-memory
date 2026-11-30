@@ -220,9 +220,9 @@ export class AdventureController {
         return;
       }
       if (input === 'help' || input === '/help') {
-        this.terminal.write(
-          'next · choose N/ID · fight · resolve · reward N/ID · companion N/ID · complete · status · pause',
-        );
+        this.terminal.write(this.journey.campaign?.rulesVersion === 'campaign-v1'
+          ? 'task N/ID · prepare N/ID · route N/ID · order N before|after|until · report · next-day · next · fight · resolve · reward N/ID · companion N/ID · status · pause'
+          : 'next · choose N/ID · fight · resolve · reward N/ID · companion N/ID · complete · status · pause');
         continue;
       }
       if (input === 'status' || input === '/status') {
@@ -235,6 +235,13 @@ export class AdventureController {
       if (this.journey.rewardOffer) {
         await this.claimReward(input, this.journey.rewardOffer.choices);
         continue;
+      }
+      const campaign = this.journey.campaign;
+      if (campaign && campaign.rulesVersion !== 'legacy') {
+        const handled = await this.handleCampaignInput(input, campaign);
+        if (handled) {
+          continue;
+        }
       }
       const node = this.journey.currentNode;
       if (node.type === 'choice') {
@@ -292,6 +299,111 @@ export class AdventureController {
       }
       this.terminal.write('当前节点输入 next 保存并继续剧情。');
     }
+  }
+
+  async handleCampaignInput(input, campaign) {
+    if (campaign.phase === 'preparation') {
+      if (input.startsWith('task ')) {
+        const taskId = resolveChoice(
+          input.slice('task '.length),
+          campaign.tasks.map((task, index) => ({
+            choiceId: task.taskId,
+            label: task.title,
+            index: index + 1,
+          })),
+        );
+        if (!taskId) {
+          this.terminal.write('请用 task N 或 task ID 选择今日委托。');
+          return true;
+        }
+        await this.act('select-task', { choiceId: taskId });
+        return true;
+      }
+      if (campaign.selectedTaskId && input.startsWith('prepare ')) {
+        const routeId = resolveChoice(
+          input.slice('prepare '.length),
+          campaign.preparations.map((route, index) => ({
+            choiceId: route.routeId,
+            label: route.label,
+            index: index + 1,
+          })),
+        );
+        if (!routeId) {
+          this.terminal.write('请用 prepare N 或 prepare ROUTE_ID 选择走访。');
+          return true;
+        }
+        await this.act('select-route', { routeId });
+        return true;
+      }
+    }
+    if (campaign.phase === 'operation') {
+      if (input.startsWith('route ')) {
+        const routeId = resolveChoice(
+          input.slice('route '.length),
+          campaign.operations.map((route, index) => ({
+            choiceId: route.routeId,
+            label: route.label,
+            index: index + 1,
+          })),
+        );
+        if (!routeId) {
+          this.terminal.write('请用 route N 或 route ROUTE_ID 选择分路。');
+          return true;
+        }
+        await this.act('select-route', { routeId });
+        return true;
+      }
+      if (campaign.operationRouteId === '' && input.startsWith('prepare ')) {
+        const routeId = resolveChoice(
+          input.slice('prepare '.length),
+          campaign.preparations.map((route, index) => ({
+            choiceId: route.routeId,
+            label: route.label,
+            index: index + 1,
+          })),
+        );
+        if (!routeId) {
+          this.terminal.write('请用 prepare N 或 prepare ROUTE_ID 选择走访。');
+          return true;
+        }
+        await this.act('select-route', { routeId });
+        return true;
+      }
+      if (input.startsWith('order ')) {
+        const parts = input.split(/\s+/);
+        const directiveId = resolveChoice(
+          parts[1],
+          campaign.directives.map((directive, index) => ({
+            choiceId: directive.directiveId,
+            label: directive.label,
+            index: index + 1,
+          })),
+        );
+        const timing = parts[2];
+        if (!directiveId || !['before', 'after', 'until'].includes(timing)) {
+          this.terminal.write(
+            '请用 order N before|after|until 安排指令。',
+          );
+          return true;
+        }
+        await this.act('queue-directive', {
+          directiveId,
+          timing,
+        });
+        return true;
+      }
+    }
+    if (campaign.phase === 'stronghold' && input === 'report') {
+      await this.act('finish-day', {
+        incidence: campaign.incidence || 'missed',
+      });
+      return true;
+    }
+    if (campaign.phase === 'report' && input === 'next-day') {
+      await this.act('next-day');
+      return true;
+    }
+    return false;
   }
 
   async choose(input, choices) {
@@ -495,6 +607,52 @@ function printRun(run, terminal) {
     type: node.type,
     title: node.title,
   });
+  if (run.campaign && run.campaign.rulesVersion !== 'legacy') {
+    terminal.event('CAMPAIGN', {
+      day: run.campaign.day,
+      phase: run.campaign.phase,
+      ap: `${run.campaign.apRemaining}/${run.campaign.apMax}`,
+      task: run.campaign.selectedTaskId,
+      preparation: run.campaign.preparationRouteId,
+      operation: run.campaign.operationRouteId,
+      incidence: run.campaign.incidence,
+    });
+    run.campaign.tasks.forEach((task, index) => {
+      terminal.event('CAMPAIGN_TASK', {
+        index: index + 1,
+        id: task.taskId,
+        title: task.title,
+        available: task.available,
+        preparationAp: task.preparationCost,
+      });
+    });
+    run.campaign.preparations.forEach((route, index) => {
+      terminal.event('CAMPAIGN_PREPARE', {
+        index: index + 1,
+        id: route.routeId,
+        label: route.label,
+        cost: route.cost,
+      });
+    });
+    run.campaign.operations.forEach((route, index) => {
+      terminal.event('CAMPAIGN_ROUTE', {
+        index: index + 1,
+        id: route.routeId,
+        label: route.label,
+        cost: route.cost,
+      });
+    });
+    run.campaign.directives.forEach((directive, index) => {
+      terminal.event('CAMPAIGN_DIRECTIVE', {
+        index: index + 1,
+        id: directive.directiveId,
+        companion: directive.companionKey,
+        command: directive.commandText,
+        timings: directive.timings.join('|'),
+        cost: directive.cost,
+      });
+    });
+  }
   if (node.speaker) {
     terminal.event('SPEAKER', { name: node.speaker });
   }

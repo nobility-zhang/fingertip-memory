@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "namespace": "fm.official",
   "bookId": "fog-harbor",
-  "contentVersion": "1.0.0",
+  "contentVersion": "1.1.0",
   "title": "雾港来信",
   "engineRange": {
     "minInclusive": "0.4.0",

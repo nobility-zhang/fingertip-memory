@@ -28,7 +28,7 @@ public record CampaignState(
                 1,
                 "campaign-v1",
                 "",
-                "title",
+                "preparation",
                 "",
                 "",
                 "",
@@ -215,6 +215,33 @@ public record CampaignState(
                 recollectionIds);
     }
 
+    public CampaignState atNode(String nextNodeId) {
+        return atNode(nextNodeId, nextNodeVersion + 1);
+    }
+
+    public CampaignState atNode(String nextNodeId, int nextStoryVersion) {
+        return new CampaignState(
+                schemaVersion,
+                rulesVersion,
+                dayId,
+                phase,
+                preparationRouteId,
+                operationRouteId,
+                taskId,
+                nextNodeId,
+                nextStoryVersion,
+                routeCostSpent,
+                availableAp,
+                directives,
+                flags,
+                reportId,
+                incidence,
+                reportDay,
+                nextDayTaskId,
+                epilogueId,
+                recollectionIds);
+    }
+
     public CampaignState directives(
             List<DirectiveOrder> nextDirectives,
             int nextAp) {
@@ -339,6 +366,29 @@ public record CampaignState(
                 reportDay,
                 nextDayTaskId,
                 nextEpilogueId,
+                recollectionIds);
+    }
+
+    public CampaignState incidence(String nextIncidence) {
+        return new CampaignState(
+                schemaVersion,
+                rulesVersion,
+                dayId,
+                phase,
+                preparationRouteId,
+                operationRouteId,
+                taskId,
+                activeNodeId,
+                nextNodeVersion,
+                routeCostSpent,
+                availableAp,
+                directives,
+                flags,
+                reportId,
+                nextIncidence,
+                reportDay,
+                nextDayTaskId,
+                epilogueId,
                 recollectionIds);
     }
 }

@@ -612,6 +612,7 @@ public class AdventureService {
         String selectedCompanion = row.companionKey();
         String deckJson = row.deckJson();
         long now = clock.instant().toEpochMilli();
+        try {
         switch (request.action()) {
             case "begin-day" -> {
                 nextCampaign = CampaignRules.nextDay(campaign, currentCampaign);
@@ -647,9 +648,7 @@ public class AdventureService {
                     flags.put(
                             CampaignRules.routeFlagKey(routeId),
                             true);
-                    nextNodeId = route.nextNodeId().isBlank()
-                            ? route.nodeId()
-                            : route.nextNodeId();
+                    nextNodeId = route.nodeId();
                 }
             }
             case "start-operation" -> {
@@ -657,11 +656,22 @@ public class AdventureService {
                         CampaignRules.requireDay(
                                 campaign,
                                 CampaignRules.dayNumber(currentCampaign));
-                nextCampaign = CampaignRules.enterOperation(
-                        campaign,
-                        currentCampaign,
-                        day.startNodeId());
-                nextNodeId = day.startNodeId();
+                String activeNode = currentCampaign.activeNodeId();
+                if (activeNode.isBlank()
+                        || activeNode.equals(day.startNodeId())) {
+                    nextCampaign = CampaignRules.enterOperation(
+                            campaign,
+                            currentCampaign,
+                            day.startNodeId());
+                    activeNode = day.startNodeId();
+                }
+                nextCampaign = nextCampaign
+                        .route(
+                                activeNode,
+                                nextCampaign.routeCostSpent(),
+                                nextCampaign.availableAp())
+                        .phase("operation");
+                nextNodeId = activeNode;
             }
             case "enter-stronghold" -> {
                 CampaignPackage.Day day =
@@ -685,9 +695,8 @@ public class AdventureService {
             case "finish-day" -> {
                 CampaignPackage.Task task =
                         CampaignRules.requireTask(campaign, currentCampaign.taskId());
-                String incidence = request.incidence() == null
-                        ? campaignIncidence(campaign, currentCampaign)
-                        : request.incidence();
+                String incidence = CampaignRules.incidenceFor(currentCampaign);
+                nextCampaign = nextCampaign.incidence(incidence);
                 nextCampaign = CampaignRules.finishDay(
                         campaign,
                         currentCampaign,
@@ -718,6 +727,9 @@ public class AdventureService {
             case "advance" -> nextNodeId = advanceTarget(node);
             case "choose" -> {
                 nextNodeId = choiceTarget(node, request.choiceId());
+                if (campaign != null) {
+                    nextCampaign = nextCampaign.atNode(nextNodeId);
+                }
                 if (routeFlag(request.choiceId()) != null) {
                     flags.put(routeFlag(request.choiceId()), true);
                 }
@@ -788,6 +800,7 @@ public class AdventureService {
                         battleService.get(ownerId, request.battleId());
                 String phase = battle.battle().path("phase").asText();
                 int battleTurn = battle.battle().path("turnId").asInt(1);
+                int currentStoryVersion = nextCampaign.nextNodeVersion();
                 if (!"victory".equals(phase) && !"defeat".equals(phase)) {
                     throw conflict(
                             "ADVENTURE_ENCOUNTER_UNRESOLVED",
@@ -847,12 +860,22 @@ public class AdventureService {
                                 true);
                     }
                 }
+                if (campaign != null) {
+                    nextCampaign = nextCampaign.atNode(
+                            nextNodeId,
+                            currentStoryVersion + 1);
+                }
             }
             case "complete" -> {
                 if (!"chapter-end".equals(node.type())) {
                     throw conflict(
                             "ADVENTURE_NOT_COMPLETE",
                             "当前节点不能完成章节");
+                }
+                if (campaign != null && "stronghold".equals(currentCampaign.phase())) {
+                    throw conflict(
+                            "CAMPAIGN_REPORT_REQUIRED",
+                            "请先在据点收集战报，再完成行动日");
                 }
                 if (node.nextNodeId() == null) {
                     nextNodeId = node.nodeId();
@@ -862,6 +885,23 @@ public class AdventureService {
                 }
             }
             default -> throw validation("不支持的冒险动作");
+        }
+        } catch (CampaignRules.CampaignRuleException exception) {
+            throw conflict(exception.code(), exception.getMessage());
+        }
+        if (campaign != null
+                && "operation".equals(currentCampaign.phase())
+                && "camp".equals(node.type())
+                && node.nodeId().equals(dayStrongholdNodeId(campaign, currentCampaign))) {
+            nextCampaign = CampaignRules.enterStronghold(
+                    campaign,
+                    nextCampaign,
+                    node.nodeId());
+        }
+        if (campaign != null) {
+            nextCampaign = nextCampaign.atNode(
+                    nextNodeId,
+                    nextCampaign.nextNodeVersion() + 1);
         }
         if (campaign != null) {
             flags.clear();
@@ -1580,6 +1620,13 @@ public class AdventureService {
                 requireNode(content, row.currentNodeId());
         CampaignPackage campaign = campaignReader.read(installed.root());
         CampaignState campaignState = campaignState(campaign, row.campaignJson());
+        CampaignPackage.Task campaignTask =
+                campaign == null
+                        ? null
+                        : CampaignRules.requireTask(campaign, campaignState.taskId());
+        campaignState = CampaignRules.repairDayAp(
+                campaignState,
+                campaignTask);
         ContentInstallationRow installation = installed.installation();
         AdventureRewardOfferRow pendingReward =
                 progressMapper.findPendingReward(row.ownerId(), row.id());
@@ -1884,6 +1931,14 @@ public class AdventureService {
                 CampaignRules.epilogue(campaign, state.epilogueId());
         CampaignPackage.Task reportTask =
                 CampaignRules.requireTask(campaign, state.taskId());
+        List<CampaignPackage.ReportLine> reportLines =
+                CampaignRules.reportLines(
+                        campaign,
+                        state.preparationRouteId(),
+                        state.operationRouteId(),
+                        state.incidence());
+        CampaignPackage.ReportLine primaryReportLine =
+                reportLines.isEmpty() ? null : reportLines.get(0);
         CampaignPackage.Day reportDay =
                 CampaignRules.requireDay(campaign, state.reportDay());
         CampaignPackage.Task nextTask =
@@ -1929,15 +1984,15 @@ public class AdventureService {
                                 state.preparationRouteId(),
                                 state.operationRouteId(),
                                 state.incidence(),
-                                reportTask == null ? "" : reportTask.sourceText(),
-                                reportTask == null ? "" : reportTask.sourceTranslation(),
+                                primaryReportLine == null
+                                        ? reportTask == null ? "" : reportTask.sourceText()
+                                        : primaryReportLine.sourceText(),
+                                primaryReportLine == null
+                                        ? reportTask == null ? "" : reportTask.sourceTranslation()
+                                        : primaryReportLine.sourceTranslation(),
                                 epilogue == null ? "" : epilogue.letterText(),
                                 epilogue == null ? "" : epilogue.letterTranslation(),
-                                CampaignRules.reportLines(
-                                        campaign,
-                                        state.preparationRouteId(),
-                                        state.operationRouteId(),
-                                        state.incidence()).stream()
+                                reportLines.stream()
                                         .map(CampaignPackage.ReportLine::text)
                                         .toList(),
                                 reportTask == null ? List.of() : reportTask.missed(),
@@ -1990,22 +2045,20 @@ public class AdventureService {
         return day.strongholdNodeId();
     }
 
+    private String dayStrongholdNodeId(
+            CampaignPackage campaign,
+            CampaignState state) {
+        CampaignPackage.Day day =
+                CampaignRules.requireDay(
+                        campaign,
+                        CampaignRules.dayNumber(state));
+        return day == null ? "" : day.strongholdNodeId();
+    }
+
     private String campaignIncidence(
             CampaignPackage campaign,
             CampaignState state) {
-        for (CampaignState.DirectiveOrder order : state.directives()) {
-            if (!"resolved".equals(order.status())) {
-                continue;
-            }
-            if ("before".equals(order.timing())) {
-                return "early";
-            }
-            if ("after".equals(order.timing())) {
-                return "docked";
-            }
-            return "lit";
-        }
-        return "missed";
+        return CampaignRules.incidenceFor(state);
     }
 
     private List<String> campaignRecollectionIds(

@@ -150,6 +150,123 @@ test('adventure action checkpoints survive restart and are cleared after success
   assert.equal(await first.get('run-1'), undefined);
 });
 
+test('campaign commands use numbered tasks and explicit directive timing', async () => {
+  const campaign = {
+    rulesVersion: 'campaign-v1',
+    day: 1,
+    dayId: 'day-1',
+    phase: 'preparation',
+    dayTitle: '雾港来信',
+    briefing: '',
+    preparationText: '',
+    operationText: '',
+    strongholdText: '',
+    journalPlace: '暖灯旅店',
+    apMax: 3,
+    apUsed: 0,
+    apRemaining: 3,
+    selectedTaskId: '',
+    preparationRouteId: '',
+    operationRouteId: '',
+    activeRouteNodeId: 'harbor.day1-map',
+    tasks: [{
+      taskId: 'fog-rescue',
+      title: '雾港救信使',
+      available: true,
+      preparationCost: 1,
+    }],
+    preparations: [{
+      routeId: 'lighthouse',
+      label: '去灯塔',
+      cost: 1,
+    }],
+    operations: [{
+      routeId: 'lighthouse-path',
+      label: '灯塔小径',
+      cost: 1,
+    }],
+    directives: [{
+      directiveId: 'serin-bell',
+      companionKey: 'serin',
+      commandText: 'Ring the bell after we dock.',
+      timings: ['before', 'after'],
+      cost: 1,
+    }],
+    orders: [],
+    incidence: '',
+    report: null,
+    endingId: '',
+    endingTitle: '',
+    letterText: '',
+    letterTranslation: '',
+    recollections: [],
+    flags: [],
+  };
+  const calls = [];
+  let current = runFixture({
+    node: {
+      ...nodeFixture('choice'),
+      nodeId: 'harbor.day1-map',
+    },
+  });
+  current.campaign = campaign;
+  const api = fakeAdventureApi({
+    actAdventure: async (input) => {
+      calls.push(input.body);
+      const nextCampaign = {
+        ...campaign,
+        phase: input.body.action === 'select-task'
+          ? 'operation'
+          : input.body.action === 'select-route'
+            && input.body.routeId === 'lighthouse'
+            ? 'operation'
+            : input.body.action === 'select-route'
+              ? 'operation'
+              : campaign.phase,
+        selectedTaskId: input.body.action === 'select-task'
+          ? 'fog-rescue'
+          : campaign.selectedTaskId,
+        preparationRouteId: input.body.action === 'select-route'
+          && input.body.routeId === 'lighthouse'
+          ? 'lighthouse'
+          : campaign.preparationRouteId,
+      };
+      return {
+        outcome: 'applied',
+        run: {
+          ...current,
+          runVersion: input.body.expectedVersion + 1,
+          campaign: nextCampaign,
+        },
+      };
+    },
+  });
+  const terminal = new FakeTerminal([
+    'task 1',
+    'prepare 1',
+    'route 1',
+    'order 1 after',
+    'pause',
+  ]);
+  const controller = new AdventureController({
+    api,
+    run: current,
+    terminal,
+    actions: memoryCheckpointStore(),
+    battleCheckpoints: {},
+  });
+  await controller.run();
+  assert.equal(calls.length, 4);
+  assert.equal(calls[0].action, 'select-task');
+  assert.equal(calls[1].action, 'select-route');
+  assert.equal(calls[0].choiceId, 'fog-rescue');
+  assert.equal(calls[1].routeId, 'lighthouse');
+  assert.equal(calls[2].routeId, 'lighthouse-path');
+  assert.equal(calls[3].directiveId, 'serin-bell');
+  assert.equal(calls[3].timing, 'after');
+  assert.match(terminal.output(), /CAMPAIGN_DIRECTIVE/);
+});
+
 function runFixture({ node, runVersion = 0, battleId }) {
   return {
     id: 'run-1',

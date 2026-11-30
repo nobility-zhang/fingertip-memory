@@ -95,7 +95,7 @@ const readyOrders = computed(() =>
 );
 const canFinishDay = computed(
   () => campaign.value.phase === 'stronghold'
-    && node.value.type === 'camp',
+    && (node.value.type === 'camp' || node.value.type === 'chapter-end'),
 );
 const report = computed<CampaignReportView | null>(() => campaign.value.report);
 const dayLabel = computed(() =>
@@ -481,7 +481,7 @@ function finishDay(): void {
             <button
               type="button"
               class="campaign-primary"
-              :disabled="busy || readyOrders.length === 0"
+              :disabled="busy || readyOrders.length === 0 || campaign.operationRouteId === ''"
               @click="emit('enter-steady')"
             >
               确认路线与指令，进入接应
@@ -597,6 +597,10 @@ function finishDay(): void {
             </div>
             <div class="report-letter">
               <p class="campaign-kicker">港务站回信</p>
+              <p v-if="report.sourceText">{{ report.sourceText }}</p>
+              <p v-if="report.sourceTranslation" class="report-letter-translation">
+                {{ report.sourceTranslation }}
+              </p>
               <p v-if="campaign.letterText">{{ campaign.letterText }}</p>
               <p v-if="campaign.letterTranslation" class="report-letter-translation">
                 {{ campaign.letterTranslation }}
@@ -657,9 +661,13 @@ function finishDay(): void {
         <Shield :size="15" aria-hidden="true" />
         服务端检查点 · run v{{ run.runVersion }}
       </span>
-      <span>
+      <span v-if="campaign.rulesVersion === 'legacy'">
         <ArrowLeftRight :size="15" aria-hidden="true" />
         旧档固定内容
+      </span>
+      <span v-else>
+        <ArrowLeftRight :size="15" aria-hidden="true" />
+        固定内容 v{{ run.contentVersion }}
       </span>
       <span>
         <Send :size="15" aria-hidden="true" />

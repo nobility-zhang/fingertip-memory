@@ -22,7 +22,7 @@ class FogHarborPackageTest {
 
     @Test
     void packageValidatesAndDeclaresTheThreeDayCampaign() throws Exception {
-        Path archive = Path.of("..", "content", "fog-harbor", "fog-harbor-1.0.0.fmbook")
+        Path archive = Path.of("..", "content", "fog-harbor", "fog-harbor-1.1.0.fmbook")
                 .toAbsolutePath()
                 .normalize();
         assertThat(Files.isRegularFile(archive)).isTrue();

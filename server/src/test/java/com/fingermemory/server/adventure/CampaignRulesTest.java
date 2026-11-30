@@ -158,6 +158,24 @@ class CampaignRulesTest {
     }
 
     @Test
+    void selectsTheOperationBranchByRouteId() {
+        CampaignState preparation = CampaignRules.choosePreparation(
+                campaign,
+                CampaignRules.chooseTask(
+                        campaign,
+                        CampaignRules.start(campaign, "", ""),
+                        "fog-rescue"),
+                "ferryman");
+        CampaignState operation = CampaignRules.chooseOperation(
+                campaign,
+                preparation,
+                "breakwater");
+        assertThat(operation.phase()).isEqualTo("operation");
+        assertThat(operation.operationRouteId()).isEqualTo("breakwater");
+        assertThat(operation.activeNodeId()).isEqualTo("wait");
+    }
+
+    @Test
     void queuesACommandOnceAndEnforcesItsTiming() {
         CampaignState state = CampaignRules.choosePreparation(
                 campaign,

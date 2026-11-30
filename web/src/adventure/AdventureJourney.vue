@@ -94,6 +94,11 @@ const showCampaign = ref(true);
 const campaignPrayer = computed(
   () => campaign.value.rulesVersion === 'campaign-v1',
 );
+const campaignReportReady = computed(
+  () => campaignPrayer.value
+    && campaign.value.phase === 'stronghold'
+    && node.value.type === 'chapter-end',
+);
 const lineIndex = ref(0);
 const fixedHash = computed(() => props.run.contentHash.slice(0, 8));
 const storyLine = computed(() => lineAt(
@@ -591,9 +596,7 @@ onBeforeUnmount(() => {
               class="journey-primary"
               :disabled="busy"
               @click="
-                campaignPrayer
-                  ? emit('start-operation')
-                  : emit('start-encounter')
+                emit('start-encounter')
               "
             >
               <Play :size="18" aria-hidden="true" />
@@ -614,6 +617,17 @@ onBeforeUnmount(() => {
 
           <div v-else-if="node.type === 'chapter-end'" class="encounter-actions">
             <button
+              v-if="campaignReportReady"
+              type="button"
+              class="journey-primary"
+              :disabled="busy"
+              @click="emit('finish-day', campaign.incidence || 'missed')"
+            >
+              结算本日战报
+              <Sparkles :size="18" aria-hidden="true" />
+            </button>
+            <button
+              v-if="!campaignReportReady"
               type="button"
               class="journey-primary"
               :disabled="busy"
@@ -623,6 +637,7 @@ onBeforeUnmount(() => {
               <Sparkles :size="18" aria-hidden="true" />
             </button>
             <button
+              v-if="!campaignReportReady"
               type="button"
               class="journey-replay"
               :disabled="busy"

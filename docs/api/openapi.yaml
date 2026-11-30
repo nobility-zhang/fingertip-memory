@@ -1142,6 +1142,8 @@ components:
           type: string
         rewardOffer:
           $ref: '#/components/schemas/AdventureRewardOffer'
+        campaign:
+          $ref: '#/components/schemas/CampaignView'
         flags:
           type: object
           additionalProperties:
@@ -1189,7 +1191,9 @@ components:
         action:
           type: string
           enum:
-            [advance, choose, resolve-encounter, claim-reward, select-companion, complete]
+            [advance, choose, resolve-encounter, claim-reward, select-companion,
+             complete, begin-day, select-task, select-route, start-operation,
+             enter-stronghold, queue-directive, finish-day, next-day, open-epilogue]
         choiceId:
           type: string
           maxLength: 128
@@ -1199,6 +1203,270 @@ components:
         companionKey:
           type: string
           maxLength: 128
+        routeId:
+          type: string
+          maxLength: 128
+        directiveId:
+          type: string
+          maxLength: 128
+        timing:
+          type: string
+          enum: [before, after, until]
+        incidence:
+          type: string
+          maxLength: 128
+        reportId:
+          type: string
+          maxLength: 128
+    CampaignTask:
+      type: object
+      additionalProperties: false
+      required:
+        [taskId, regionId, title, brief, deadline, rewards, missed, sourceText,
+         sourceTranslation, preparationCost, operationCost, recommendedFlag,
+         mapDelta, available, unavailableReason]
+      properties:
+        taskId:
+          type: string
+        regionId:
+          type: string
+        title:
+          type: string
+        brief:
+          type: string
+        deadline:
+          type: string
+        rewards:
+          type: array
+          items:
+            type: string
+        missed:
+          type: array
+          items:
+            type: string
+        sourceText:
+          type: string
+        sourceTranslation:
+          type: string
+        preparationCost:
+          type: integer
+        operationCost:
+          type: integer
+        recommendedFlag:
+          type: string
+        mapDelta:
+          type: string
+        available:
+          type: boolean
+        unavailableReason:
+          type: string
+    CampaignRoute:
+      type: object
+      additionalProperties: false
+      required: [routeId, nodeId, label, hint, kind, cost, clues, sourceText, sourceTranslation]
+      properties:
+        routeId:
+          type: string
+        nodeId:
+          type: string
+        label:
+          type: string
+        hint:
+          type: string
+        kind:
+          type: string
+          enum: [preparation, operation]
+        cost:
+          type: integer
+        clues:
+          type: array
+          items:
+            type: string
+        sourceText:
+          type: string
+        sourceTranslation:
+          type: string
+    CampaignDirective:
+      type: object
+      additionalProperties: false
+      required:
+        [directiveId, companionKey, label, commandText, commandMeaning, timingLabel,
+         timings, cost, effectBefore, effectAfter, effectUntil, evidence, apLabel]
+      properties:
+        directiveId:
+          type: string
+        companionKey:
+          type: string
+        label:
+          type: string
+        commandText:
+          type: string
+        commandMeaning:
+          type: string
+        timingLabel:
+          type: string
+        timings:
+          type: array
+          items:
+            type: string
+            enum: [before, after, until]
+        cost:
+          type: integer
+        effectBefore:
+          type: string
+        effectAfter:
+          type: string
+        effectUntil:
+          type: string
+        evidence:
+          type: string
+        apLabel:
+          type: string
+    CampaignOrder:
+      type: object
+      additionalProperties: false
+      required: [directiveId, timing, cost, status, appliedTurn, resultText]
+      properties:
+        directiveId:
+          type: string
+        timing:
+          type: string
+          enum: [before, after, until]
+        cost:
+          type: integer
+        status:
+          type: string
+          enum: [queued, resolved]
+        appliedTurn:
+          type: integer
+        resultText:
+          type: string
+    CampaignReport:
+      type: object
+      additionalProperties: false
+      required:
+        [reportId, day, taskId, preparationRouteId, operationRouteId, incidence,
+         sourceText, sourceTranslation, letterText, letterTranslation, effects,
+         missed, nextDayTaskId, nextDayPreview]
+      properties:
+        reportId:
+          type: string
+        day:
+          type: integer
+        taskId:
+          type: string
+        preparationRouteId:
+          type: string
+        operationRouteId:
+          type: string
+        incidence:
+          type: string
+        sourceText:
+          type: string
+        sourceTranslation:
+          type: string
+        letterText:
+          type: string
+        letterTranslation:
+          type: string
+        effects:
+          type: array
+          items:
+            type: string
+        missed:
+          type: array
+          items:
+            type: string
+        nextDayTaskId:
+          type: string
+        nextDayPreview:
+          type: string
+    CampaignView:
+      type: object
+      additionalProperties: false
+      required:
+        [rulesVersion, dayId, day, dayTitle, phase, briefing, preparationText,
+         operationText, strongholdText, journalPlace, apMax, apUsed, apRemaining,
+         selectedTaskId, preparationRouteId, operationRouteId, activeRouteNodeId,
+         tasks, preparations, operations, directives, orders, incidence,
+         endingId, endingTitle, letterText, letterTranslation, recollections, flags]
+      properties:
+        rulesVersion:
+          type: string
+        dayId:
+          type: string
+        day:
+          type: integer
+        dayTitle:
+          type: string
+        phase:
+          type: string
+          enum:
+            [title, preparation, operation, stronghold, report, epilogue, completed, legacy]
+        briefing:
+          type: string
+        preparationText:
+          type: string
+        operationText:
+          type: string
+        strongholdText:
+          type: string
+        journalPlace:
+          type: string
+        apMax:
+          type: integer
+        apUsed:
+          type: integer
+        apRemaining:
+          type: integer
+        selectedTaskId:
+          type: string
+        preparationRouteId:
+          type: string
+        operationRouteId:
+          type: string
+        activeRouteNodeId:
+          type: string
+        tasks:
+          type: array
+          items:
+            $ref: '#/components/schemas/CampaignTask'
+        preparations:
+          type: array
+          items:
+            $ref: '#/components/schemas/CampaignRoute'
+        operations:
+          type: array
+          items:
+            $ref: '#/components/schemas/CampaignRoute'
+        directives:
+          type: array
+          items:
+            $ref: '#/components/schemas/CampaignDirective'
+        orders:
+          type: array
+          items:
+            $ref: '#/components/schemas/CampaignOrder'
+        incidence:
+          type: string
+        report:
+          $ref: '#/components/schemas/CampaignReport'
+        endingId:
+          type: string
+        endingTitle:
+          type: string
+        letterText:
+          type: string
+        letterTranslation:
+          type: string
+        recollections:
+          type: array
+          items:
+            type: string
+        flags:
+          type: array
+          items:
+            type: string
     AdventureActionResult:
       type: object
       additionalProperties: false
