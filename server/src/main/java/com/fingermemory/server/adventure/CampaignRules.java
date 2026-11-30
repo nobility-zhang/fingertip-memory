@@ -205,9 +205,7 @@ public final class CampaignRules {
                         "出战伙伴不在当前可用名册");
             }
             if (!state.taskId().isBlank()
-                    && !state.partyKeys().contains(partyKey)
-                    && !taskDirectives.contains(partyKey)
-                    && taskDirectives.size() < MAX_PARTY_SIZE) {
+                    && !taskDirectives.contains(partyKey)) {
                 throw new CampaignRuleException(
                         "CAMPAIGN_PARTY_NO_SKILL",
                         "该伙伴在本场没有可用指令");
@@ -235,7 +233,10 @@ public final class CampaignRules {
                     "所选路线不是准备走访");
         }
         CampaignPackage.Task task = requireTask(campaign, state.taskId());
-        if (task == null || task.preparationCost() != route.cost()) {
+        if (task == null
+                || task.preparationCost() != route.cost()
+                || (!route.taskId().isBlank()
+                && !task.taskId().equals(route.taskId()))) {
             throw new CampaignRuleException(
                     "CAMPAIGN_ROUTE_COST_MISMATCH",
                     "准备路线必须与委托走访费用一致");

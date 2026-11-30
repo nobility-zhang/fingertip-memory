@@ -221,7 +221,7 @@ export class AdventureController {
       }
       if (input === 'help' || input === '/help') {
         this.terminal.write(this.journey.campaign?.rulesVersion === 'campaign-v1'
-          ? 'task N/ID · prepare N/ID · route N/ID · order N before|after|until · report · next-day · next · fight · resolve · reward N/ID · companion N/ID · status · pause'
+          ? 'task N/ID · party N KEY · prepare N/ID · route N/ID · order N before|after|until · report · next-day · next · fight · resolve · reward N/ID · companion N/ID · status · pause'
           : 'next · choose N/ID · fight · resolve · reward N/ID · companion N/ID · complete · status · pause');
         continue;
       }
@@ -333,6 +333,26 @@ export class AdventureController {
           return true;
         }
         await this.act('select-route', { routeId });
+        return true;
+      }
+      if (input.startsWith('party ')) {
+        const partyKeys = input
+          .slice('party '.length)
+          .split(/[,\s]+/)
+          .map((value) => resolveChoice(
+            value,
+            campaign.availablePartyKeys.map((key, index) => ({
+              choiceId: key,
+              label: key,
+              index: index + 1,
+            })),
+          ))
+          .filter(Boolean);
+        if (partyKeys.length === 0 || partyKeys.length > 2) {
+          this.terminal.write('请用 party N KEY 选择一至两名出战伙伴。');
+          return true;
+        }
+        await this.act('select-party', { partyKeys });
         return true;
       }
     }

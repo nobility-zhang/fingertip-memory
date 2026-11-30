@@ -169,6 +169,8 @@ test('campaign commands use numbered tasks and explicit directive timing', async
     preparationRouteId: '',
     operationRouteId: '',
     activeRouteNodeId: 'harbor.day1-map',
+    partyKeys: ['lia', 'serin'],
+    availablePartyKeys: ['lia', 'serin'],
     tasks: [{
       taskId: 'fog-rescue',
       title: '雾港救信使',
@@ -242,6 +244,7 @@ test('campaign commands use numbered tasks and explicit directive timing', async
     },
   });
   const terminal = new FakeTerminal([
+    'party 1 2',
     'task 1',
     'prepare 1',
     'route 1',
@@ -256,14 +259,16 @@ test('campaign commands use numbered tasks and explicit directive timing', async
     battleCheckpoints: {},
   });
   await controller.run();
-  assert.equal(calls.length, 4);
-  assert.equal(calls[0].action, 'select-task');
-  assert.equal(calls[1].action, 'select-route');
-  assert.equal(calls[0].choiceId, 'fog-rescue');
-  assert.equal(calls[1].routeId, 'lighthouse');
-  assert.equal(calls[2].routeId, 'lighthouse-path');
-  assert.equal(calls[3].directiveId, 'serin-bell');
-  assert.equal(calls[3].timing, 'after');
+  assert.equal(calls.length, 5);
+  assert.equal(calls[0].action, 'select-party');
+  assert.deepEqual(calls[0].partyKeys, ['lia', 'serin']);
+  assert.equal(calls[1].action, 'select-task');
+  assert.equal(calls[2].action, 'select-route');
+  assert.equal(calls[1].choiceId, 'fog-rescue');
+  assert.equal(calls[2].routeId, 'lighthouse');
+  assert.equal(calls[3].routeId, 'lighthouse-path');
+  assert.equal(calls[4].directiveId, 'serin-bell');
+  assert.equal(calls[4].timing, 'after');
   assert.match(terminal.output(), /CAMPAIGN_DIRECTIVE/);
 });
 

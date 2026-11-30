@@ -461,6 +461,7 @@ function toggleParty(companionKey: string): void {
           </div>
           <p class="campaign-hint">
             未上场的伙伴不能执行本场指令；换下她会失去对应台词与指令，但主战席仍可继续。
+            已排队的指令会在确认接应后锁定。
           </p>
         </div>
         <aside class="campaign-route-map">
