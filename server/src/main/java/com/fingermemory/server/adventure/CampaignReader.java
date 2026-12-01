@@ -129,7 +129,11 @@ public class CampaignReader {
                     text(route, "nextNodeId", ""),
                     text(route, "nextNodeIdAfter", ""),
                     text(route, "kind", "explore"),
-                    route.path("terminal").asBoolean(false)));
+                    route.path("terminal").asBoolean(false),
+                    route.path("row").asInt(0),
+                    route.path("column").asInt(0),
+                    text(route, "cellType", "event"),
+                    text(route, "icon", "")));
         }
         return List.copyOf(routes);
     }

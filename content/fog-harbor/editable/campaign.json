@@ -224,7 +224,11 @@
       "nextNodeId": "harbor.prepare-ferryman",
       "nextNodeIdAfter": "",
       "kind": "preparation",
-      "terminal": false
+      "terminal": false,
+      "row": 0,
+      "column": 1,
+      "cellType": "event",
+      "icon": "bell"
     },
     {
       "routeId": "lighthouse",
@@ -244,7 +248,11 @@
       "nextNodeId": "harbor.prepare-lighthouse",
       "nextNodeIdAfter": "",
       "kind": "preparation",
-      "terminal": false
+      "terminal": false,
+      "row": 0,
+      "column": 3,
+      "cellType": "supply",
+      "icon": "lamp"
     },
     {
       "routeId": "breakwater",
@@ -264,7 +272,11 @@
       "nextNodeId": "harbor.breakwater-encounter",
       "nextNodeIdAfter": "",
       "kind": "operation",
-      "terminal": false
+      "terminal": false,
+      "row": 1,
+      "column": 1,
+      "cellType": "battle",
+      "icon": "bell"
     },
     {
       "routeId": "lighthouse-path",
@@ -284,7 +296,11 @@
       "nextNodeId": "harbor.lighthouse-encounter",
       "nextNodeIdAfter": "",
       "kind": "operation",
-      "terminal": false
+      "terminal": false,
+      "row": 1,
+      "column": 3,
+      "cellType": "battle",
+      "icon": "lamp"
     },
     {
       "routeId": "post-master",
@@ -304,7 +320,11 @@
       "nextNodeId": "harbor.day2-prepare-post",
       "nextNodeIdAfter": "",
       "kind": "preparation",
-      "terminal": false
+      "terminal": false,
+      "row": 0,
+      "column": 1,
+      "cellType": "event",
+      "icon": "letter"
     },
     {
       "routeId": "lamp-keeper",
@@ -324,7 +344,11 @@
       "nextNodeId": "harbor.day2-prepare-lamp",
       "nextNodeIdAfter": "",
       "kind": "preparation",
-      "terminal": false
+      "terminal": false,
+      "row": 0,
+      "column": 3,
+      "cellType": "supply",
+      "icon": "lamp"
     },
     {
       "routeId": "mail-road",
@@ -343,7 +367,11 @@
       "nextNodeId": "harbor.mail-bell",
       "nextNodeIdAfter": "",
       "kind": "operation",
-      "terminal": false
+      "terminal": false,
+      "row": 1,
+      "column": 1,
+      "cellType": "battle",
+      "icon": "letter"
     },
     {
       "routeId": "oil-pier",
@@ -362,7 +390,11 @@
       "nextNodeId": "harbor.oil-bell",
       "nextNodeIdAfter": "",
       "kind": "operation",
-      "terminal": false
+      "terminal": false,
+      "row": 1,
+      "column": 3,
+      "cellType": "battle",
+      "icon": "lamp"
     },
     {
       "routeId": "harbor-master",
@@ -381,7 +413,11 @@
       "nextNodeId": "harbor.day3-prepare",
       "nextNodeIdAfter": "",
       "kind": "preparation",
-      "terminal": false
+      "terminal": false,
+      "row": 0,
+      "column": 2,
+      "cellType": "event",
+      "icon": "flag"
     },
     {
       "routeId": "both-ships",
@@ -400,7 +436,11 @@
       "nextNodeId": "harbor.final-encounter",
       "nextNodeIdAfter": "",
       "kind": "operation",
-      "terminal": false
+      "terminal": false,
+      "row": 1,
+      "column": 2,
+      "cellType": "battle",
+      "icon": "flag"
     }
   ],
   "directives": [

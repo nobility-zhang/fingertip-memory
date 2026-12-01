@@ -86,7 +86,7 @@ export function campaignStep(
         kind: opening
           ? 'title'
           : campaign.selectedTaskId === ''
-            ? 'map'
+            ? 'route'
             : 'preparation',
         label: opening
           ? '作战桌 · 开场'
@@ -96,11 +96,20 @@ export function campaignStep(
         detail: opening
           ? '先读第一封船长便条，再进入今日作战地图。'
           : campaign.selectedTaskId === ''
-            ? '先查看地区与委托，再选择今日目标。'
+            ? '先查看地区与委托，再选择今日目标；作战阶段用战棋格推进。'
             : '已固定目标；本日可以安排一次有效走访。',
         actionable: true,
       };
     case 'operation':
+      if (campaign.selectedTaskId === ''
+          && campaign.preparationRouteId !== '') {
+        return {
+          kind: 'story',
+          label: '调查格',
+          detail: '点击地图格进入原剧情，完成走访后再回作战桌。',
+          actionable: true,
+        };
+      }
       return {
         kind: 'route',
         label: campaign.orders.length === 0 ? '分路探索' : '指令确认',
@@ -224,6 +233,38 @@ export function orderPreview(
 
 export function reportHasMissed(report: CampaignReportView | null): boolean {
   return report !== null && report.missed.length > 0;
+}
+
+export function isAdjacentGridCell(
+  from: CampaignRouteView | undefined,
+  to: CampaignRouteView,
+): boolean {
+  if (from === undefined) {
+    return true;
+  }
+  return (Math.abs(from.row - to.row) === 1
+      && Math.abs(from.column - to.column) <= 1)
+    || (Math.abs(from.column - to.column) === 1
+      && Math.abs(from.row - to.row) <= 1);
+}
+
+export function routeCellKindLabel(
+  cellType: CampaignRouteView['cellType'],
+): string {
+  switch (cellType) {
+    case 'start':
+      return '出发点';
+    case 'battle':
+      return '战斗格';
+    case 'treasure':
+      return '宝藏格';
+    case 'supply':
+      return '补给格';
+    case 'goal':
+      return '终点格';
+    default:
+      return '事件格';
+  }
 }
 
 export function currentNodeCanAdvance(node: AdventureNodeView): boolean {

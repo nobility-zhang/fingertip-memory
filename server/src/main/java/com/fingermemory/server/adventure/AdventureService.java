@@ -652,6 +652,15 @@ public class AdventureService {
                             currentCampaign,
                             routeId);
                     nextNodeId = CampaignRules.requireRoute(campaign, routeId).nodeId();
+                } else if ("operation".equals(currentCampaign.phase())
+                        && currentCampaign.preparationRouteId().isBlank()) {
+                    nextCampaign = CampaignRules.stepIntoPreparedCell(
+                            campaign,
+                            currentCampaign,
+                            routeId);
+                    nextNodeId = CampaignRules.requireRoute(
+                            campaign,
+                            routeId).nodeId();
                 } else {
                     nextCampaign = CampaignRules.chooseOperation(
                             campaign,
@@ -671,13 +680,19 @@ public class AdventureService {
                                 campaign,
                                 CampaignRules.dayNumber(currentCampaign));
                 String activeNode = currentCampaign.activeNodeId();
-                if (activeNode.isBlank()
+                if ("preparation".equals(currentCampaign.phase())
+                        || activeNode.isBlank()
                         || activeNode.equals(day.startNodeId())) {
                     nextCampaign = CampaignRules.enterOperation(
                             campaign,
                             currentCampaign,
                             day.startNodeId());
                     activeNode = day.startNodeId();
+                } else if (currentCampaign.operationRouteId().isBlank()
+                        && !currentCampaign.preparationRouteId().isBlank()) {
+                    activeNode = CampaignRules.requireRoute(
+                            campaign,
+                            currentCampaign.preparationRouteId()).nodeId();
                 }
                 nextCampaign = nextCampaign
                         .route(
@@ -1910,7 +1925,11 @@ public class AdventureService {
                                 route.cost(),
                                 route.clues(),
                                 route.sourceText(),
-                                route.sourceTranslation()))
+                                route.sourceTranslation(),
+                                route.row(),
+                                route.column(),
+                                route.cellType(),
+                                route.icon()))
                         .toList();
         List<AdventureDtos.CampaignRouteView> operations =
                 campaign.routes().stream()
@@ -1927,7 +1946,11 @@ public class AdventureService {
                                 route.cost(),
                                 route.clues(),
                                 route.sourceText(),
-                                route.sourceTranslation()))
+                                route.sourceTranslation(),
+                                route.row(),
+                                route.column(),
+                                route.cellType(),
+                                route.icon()))
                         .toList();
         List<AdventureDtos.CampaignDirectiveView> directives =
                 CampaignRules.directivesForTask(campaign, state.taskId()).stream()

@@ -98,7 +98,7 @@ function run(overrides: Partial<AdventureRunView> = {}): AdventureRunView {
 
 describe('campaign model', () => {
   it('uses task selection and actual node type to describe the next action', () => {
-    expect(campaignStep(campaign(), run()).kind).toBe('map');
+    expect(campaignStep(campaign(), run()).kind).toBe('route');
     expect(campaignStep(
       campaign({ selectedTaskId: 'fog-rescue' }),
       run(),
@@ -126,7 +126,7 @@ describe('campaign model', () => {
     expect(campaignStep(opening, run()).kind).toBe('title');
 
     expect(campaignOpeningPending(campaign())).toBe(false);
-    expect(campaignStep(campaign(), run()).kind).toBe('map');
+    expect(campaignStep(campaign(), run()).kind).toBe('route');
     expect(campaignOpeningPending(campaign({ day: 2 }))).toBe(false);
   });
 
@@ -141,6 +141,10 @@ describe('campaign model', () => {
       clues: [],
       sourceText: '',
       sourceTranslation: '',
+      row: 1,
+      column: 1,
+      cellType: 'event',
+      icon: 'lamp',
     }, 1)).toEqual({
       disabled: true,
       reason: '需要 2 AP，当前只剩 1',

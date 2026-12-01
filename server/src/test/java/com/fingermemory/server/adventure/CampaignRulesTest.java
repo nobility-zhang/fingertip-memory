@@ -69,12 +69,12 @@ class CampaignRulesTest {
                             "ferryman", "prepare", "map", "fog-rescue",
                             "问船夫", "辨声", "bell", "铃",
                             1, List.of("tail"), "prepare", "prepare", "",
-                            "preparation", false),
+                            "preparation", false, 1, 1, "event", "bell"),
                     new CampaignPackage.Route(
                             "breakwater", "wait", "map", "fog-rescue",
                             "外堤", "听铃", "bell", "铃",
                             1, List.of("listen"), "wait", "battle", "",
-                            "operation", false)),
+                            "operation", false, 2, 2, "battle", "bell")),
             List.of(
                     new CampaignPackage.Directive(
                             "serin-bell", "fog-rescue", "serin", "对铃",
@@ -198,6 +198,47 @@ class CampaignRulesTest {
         assertThat(operation.phase()).isEqualTo("operation");
         assertThat(operation.operationRouteId()).isEqualTo("breakwater");
         assertThat(operation.activeNodeId()).isEqualTo("wait");
+    }
+
+    @Test
+    void gridPreparationStaysOnTheCellAndSpendsItsAp() {
+        CampaignState base = CampaignRules.chooseTask(
+                campaign,
+                CampaignRules.start(campaign, "", ""),
+                "fog-rescue");
+        CampaignState stepped = CampaignRules.stepIntoPreparedCell(
+                campaign,
+                base,
+                "ferryman");
+        assertThat(stepped.phase()).isEqualTo("preparation");
+        assertThat(stepped.preparationRouteId()).isEqualTo("ferryman");
+        assertThat(stepped.activeNodeId()).isEqualTo("prepare");
+        assertThat(stepped.routeCostSpent()).isEqualTo(1);
+        assertThat(stepped.availableAp()).isEqualTo(2);
+        assertThatThrownBy(() -> CampaignRules.stepIntoPreparedCell(
+                campaign,
+                stepped,
+                "breakwater"))
+                .isInstanceOf(CampaignRules.CampaignRuleException.class)
+                .hasMessageContaining("走访");
+    }
+
+    @Test
+    void aGridOperationSpendsApAndLandsOnItsEncounterCell() {
+        CampaignState state = CampaignRules.choosePreparation(
+                campaign,
+                CampaignRules.chooseTask(
+                        campaign,
+                        CampaignRules.start(campaign, "", ""),
+                        "fog-rescue"),
+                "ferryman");
+        CampaignState stepped = CampaignRules.chooseOperation(
+                campaign,
+                state,
+                "breakwater");
+        assertThat(stepped.operationRouteId()).isEqualTo("breakwater");
+        assertThat(stepped.activeNodeId()).isEqualTo("wait");
+        assertThat(stepped.availableAp()).isEqualTo(1);
     }
 
     @Test

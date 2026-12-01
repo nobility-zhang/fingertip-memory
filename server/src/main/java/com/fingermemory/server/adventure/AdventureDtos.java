@@ -70,7 +70,11 @@ public final class AdventureDtos {
             int cost,
             List<String> clues,
             String sourceText,
-            String sourceTranslation) {
+            String sourceTranslation,
+            int row,
+            int column,
+            String cellType,
+            String icon) {
     }
 
     public record CampaignTaskView(

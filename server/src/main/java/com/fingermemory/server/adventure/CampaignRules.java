@@ -218,10 +218,10 @@ public final class CampaignRules {
             CampaignPackage campaign,
             CampaignState state,
             String routeId) {
-        if (!"preparation".equals(state.phase())) {
+        if (!Set.of("preparation", "operation").contains(state.phase())) {
             throw new CampaignRuleException(
                     "CAMPAIGN_PHASE_INVALID",
-                    "只能在准备阶段安排走访");
+                    "只能在准备或作战前段安排走访");
         }
         CampaignPackage.Route route = requireRoute(campaign, routeId);
         if (route == null) {
@@ -292,6 +292,42 @@ public final class CampaignRules {
                 startNodeId,
                 state.routeCostSpent(),
                 Math.max(0, DAY_AP - state.routeCostSpent()));
+    }
+
+    public static CampaignState stepIntoPreparedCell(
+            CampaignPackage campaign,
+            CampaignState state,
+            String routeId) {
+        if (!Set.of("preparation", "operation").contains(state.phase())) {
+            throw new CampaignRuleException(
+                    "CAMPAIGN_PHASE_INVALID",
+                    "只能在准备或作战前段选择一项走访");
+        }
+        CampaignPackage.Route route = requireRoute(campaign, routeId);
+        if (route == null || !"preparation".equals(route.kind())) {
+            throw new CampaignRuleException(
+                    "CAMPAIGN_ROUTE_KIND_INVALID",
+                    "只能进入准备走访格");
+        }
+        CampaignPackage.Task task = requireTask(campaign, state.taskId());
+        if (task == null
+                || (!route.taskId().isBlank()
+                && !task.taskId().equals(route.taskId()))) {
+            throw new CampaignRuleException(
+                    "CAMPAIGN_ROUTE_TASK_MISMATCH",
+                    "走访格不属于当前委托");
+        }
+        if (state.availableAp() < route.cost()) {
+            throw new CampaignRuleException(
+                    "CAMPAIGN_AP_EXCEEDED",
+                    "走访费用超出行动预算");
+        }
+        return state
+                .selectedPreparation(route.routeId())
+                .route(
+                        route.nodeId(),
+                        state.routeCostSpent() + route.cost(),
+                        state.availableAp() - route.cost());
     }
 
     public static CampaignState chooseOperation(

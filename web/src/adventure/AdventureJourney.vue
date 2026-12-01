@@ -91,9 +91,29 @@ const emit = defineEmits<{
 
 const node = computed(() => props.run.currentNode);
 const campaign = computed(() => campaignForRun(props.run, node.value));
-const showCampaign = ref(
-  props.run.campaign?.phase !== 'epilogue'
-    && props.run.campaign?.phase !== 'completed',
+const showCampaign = ref(true);
+watch(
+  () => `${props.run.id}:${node.value.nodeId}:${props.run.currentNode.type}`,
+  () => {
+    const campaignView = props.run.campaign;
+    if (node.value.type === 'dialogue'
+        && campaign.value.selectedTaskId !== ''
+        && campaign.value.preparationRouteId !== ''
+        && campaign.value.operationRouteId !== '') {
+      return;
+    }
+    if (campaignView === undefined) {
+      showCampaign.value = true;
+      return;
+    }
+    if (campaignView.phase === 'epilogue'
+        || campaignView.phase === 'completed') {
+      showCampaign.value = false;
+      return;
+    }
+    showCampaign.value = props.run.currentNode.type !== 'dialogue';
+  },
+  { immediate: true },
 );
 const campaignPrayer = computed(
   () => campaign.value.rulesVersion === 'campaign-v1',
@@ -102,6 +122,12 @@ const campaignReportReady = computed(
   () => campaignPrayer.value
     && campaign.value.phase === 'stronghold'
     && node.value.type === 'chapter-end',
+);
+const campaignCellEventReady = computed(
+  () => campaignPrayer.value
+    && campaign.value.selectedTaskId !== ''
+    && campaign.value.preparationRouteId !== ''
+    && node.value.type === 'dialogue',
 );
 const lineIndex = ref(0);
 const fixedHash = computed(() => props.run.contentHash.slice(0, 8));
@@ -299,6 +325,14 @@ function chooseLine(choiceId: string): void {
   emit('choose', choiceId);
 }
 
+function openCampaign(): void {
+  showCampaign.value = true;
+}
+
+function openStory(): void {
+  showCampaign.value = false;
+}
+
 watch(
   () => `${props.run.id}:${node.value.nodeId}`,
   () => {
@@ -422,6 +456,7 @@ onBeforeUnmount(() => {
 
       <CampaignStage
         v-if="campaignPrayer && showCampaign"
+        key="campaign"
         :run="run"
         :companions="runtimeCompanions.filter((candidate) =>
           run.unlockedCharacters.includes(candidate.id))"
@@ -434,7 +469,7 @@ onBeforeUnmount(() => {
         @select-party="emit('select-party', $event)"
         @start-operation="emit('start-operation')"
         @enter-steady="
-          (showCampaign = false);
+          openStory();
           emit('start-operation')
         "
         @queue-directive="
@@ -442,17 +477,17 @@ onBeforeUnmount(() => {
             emit('queue-directive', directiveId, timing)
         "
         @finish-day="
-          (showCampaign = true);
+          openCampaign();
           emit('finish-day', $event)
         "
         @next-day="
-          (showCampaign = true);
+          openCampaign();
           emit('next-day')
         "
-        @open-story="showCampaign = false"
-        @open-report="showCampaign = true"
+        @open-story="openStory"
+        @open-report="openCampaign"
         @open-epilogue="
-          (showCampaign = false);
+          openStory();
           emit('open-epilogue')
         "
         @classic-study="emit('classic-study')"
@@ -718,6 +753,16 @@ onBeforeUnmount(() => {
             }}
             <ArrowRight :size="18" aria-hidden="true" />
           </button>
+          <button
+            v-if="campaignCellEventReady"
+            type="button"
+            class="journey-primary"
+            :disabled="busy"
+            @click="openCampaign"
+          >
+            回到战棋地图 · 队伍仍在原格
+            <Map :size="18" aria-hidden="true" />
+          </button>
           <p v-if="!atLastLine" class="line-hint">
             点击或按 Enter 继续本句。选择会在最后一句后出现。
           </p>
@@ -774,12 +819,17 @@ onBeforeUnmount(() => {
         </div>
       </div>
 
-      <div v-if="campaignPrayer" class="campaign-switch">
+      <div
+        v-if="campaignPrayer"
+        class="campaign-switch"
+      >
         <button
           type="button"
-          @click="showCampaign = true"
+          @click="openCampaign"
         >
-          回到作战桌与战报
+          {{ campaignCellEventReady
+            ? '回到战棋地图 · 队伍仍在原格'
+            : '回到作战桌与战报' }}
         </button>
       </div>
     </template>

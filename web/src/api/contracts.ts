@@ -407,6 +407,10 @@ export interface CampaignRouteView {
   clues: string[];
   sourceText: string;
   sourceTranslation: string;
+  row: number;
+  column: number;
+  cellType: 'start' | 'event' | 'battle' | 'treasure' | 'supply' | 'goal';
+  icon: string;
 }
 
 export interface CampaignDirectiveView {

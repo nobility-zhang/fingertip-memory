@@ -177,7 +177,11 @@ public record CampaignPackage(
             String nextNodeId,
             String nextNodeIdAfter,
             String kind,
-            boolean terminal) {
+            boolean terminal,
+            int row,
+            int column,
+            String cellType,
+            String icon) {
 
         public Route {
             routeId = routeId == null ? "" : routeId;
@@ -193,6 +197,8 @@ public record CampaignPackage(
             nextNodeId = nextNodeId == null ? "" : nextNodeId;
             nextNodeIdAfter = nextNodeIdAfter == null ? "" : nextNodeIdAfter;
             kind = kind == null ? "explore" : kind;
+            cellType = cellType == null ? "event" : cellType;
+            icon = icon == null ? "" : icon;
         }
     }
 

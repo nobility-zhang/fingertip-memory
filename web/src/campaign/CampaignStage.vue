@@ -8,10 +8,14 @@ import {
   ChevronRight,
   Clock3,
   Flame,
+  Flag,
+  Gem,
   Lightbulb,
   Map,
   Send,
   Shield,
+  Sparkles,
+  Swords,
   Users,
 } from '@lucide/vue';
 import type {
@@ -30,6 +34,8 @@ import {
   orderPreview,
   reportHasMissed,
   routeAvailability,
+  routeCellKindLabel,
+  isAdjacentGridCell,
   taskSignal,
   type CampaignOrderPreview,
 } from './model';
@@ -108,6 +114,42 @@ const rosterCompanions = computed(() =>
 const readyOrders = computed(() =>
   campaign.value.orders.filter((order) => order.status === 'queued'),
 );
+const activeRoute = computed(() =>
+  [...campaign.value.operations, ...campaign.value.preparations].find(
+    (route) => route.nodeId === campaign.value.activeRouteNodeId,
+  ),
+);
+const mapRoutes = computed(() =>
+  campaign.value.phase === 'operation'
+    ? [...campaign.value.preparations, ...campaign.value.operations]
+    : campaign.value.preparations,
+);
+function canStepTo(route: CampaignRouteView): boolean {
+  if (campaign.value.phase === 'operation'
+      && campaign.value.preparationRouteId !== ''
+      && route.kind === 'preparation') {
+    return false;
+  }
+  return isAdjacentGridCell(activeRoute.value, route);
+}
+interface GridCell {
+  row: number;
+  column: number;
+  route: CampaignRouteView | undefined;
+}
+const routeCells = computed<GridCell[][]>(() => {
+  const occupied: Record<string, CampaignRouteView> = {};
+  for (const route of mapRoutes.value) {
+    occupied[`${route.row}:${route.column}`] = route;
+  }
+  return Array.from({ length: 2 }, (_, row) =>
+    Array.from({ length: 4 }, (_, column) => ({
+      row,
+      column,
+      route: occupied[`${row}:${column}`],
+    })),
+  );
+});
 const canFinishDay = computed(
   () => campaign.value.phase === 'stronghold'
     && (node.value.type === 'camp' || node.value.type === 'chapter-end'),
@@ -213,6 +255,7 @@ function toggleParty(companionKey: string): void {
     :class="[
       `campaign--${campaign.phase}`,
       `campaign-step--${step.kind}`,
+      { 'campaign-grid-mode': campaign.phase === 'operation' && !showOpening },
     ]"
     data-campaign-rules="campaign-v1"
     :data-campaign-phase="campaign.phase"
@@ -408,6 +451,101 @@ function toggleParty(companionKey: string): void {
         class="campaign-operation"
         aria-labelledby="campaign-operation-title"
       >
+        <aside class="campaign-battle-map" aria-label="斜向战棋地图">
+          <div class="battle-map-head">
+            <p class="campaign-kicker">战棋地图 · 第 {{ campaign.day }} 日</p>
+            <span class="battle-map-ap">
+              {{ campaign.apRemaining }} / {{ campaign.apMax }} AP
+            </span>
+          </div>
+          <div
+            class="battle-grid"
+            :style="{
+              '--grid-columns': '4',
+              '--grid-rows': '2',
+            }"
+          >
+            <template v-for="row in routeCells" :key="row[0]!.row">
+              <button
+                v-for="cell in row"
+                :key="`${cell.row}:${cell.column}`"
+                type="button"
+                class="battle-cell"
+                :class="[
+                  `battle-cell--${cell.route?.cellType ?? 'empty'}`,
+                  {
+                    'battle-cell--prep': cell.route?.kind === 'preparation',
+                    'battle-cell--goal': cell.route?.kind === 'operation',
+                    'battle-cell--active': cell.route?.nodeId === campaign.activeRouteNodeId,
+                    'battle-cell--reachable': cell.route !== undefined
+                      && cell.route.nodeId !== campaign.activeRouteNodeId
+                      && canStepTo(cell.route),
+                    'battle-cell--selected': cell.route?.routeId === campaign.operationRouteId,
+                  },
+                ]"
+                :style="{
+                  '--grid-row': String(cell.row),
+                  '--grid-column': String(cell.column),
+                }"
+                :disabled="busy
+                  || cell.route === undefined
+                  || cell.route === activeRoute
+                  || !canStepTo(cell.route)"
+                :aria-label="cell.route === undefined
+                  ? `空格 ${cell.row + 1}-${cell.column + 1}`
+                  : `${routeCellKindLabel(cell.route.cellType)} · ${cell.route.label}`"
+                @click="cell.route !== undefined ? selectRoute(cell.route.routeId) : undefined"
+              >
+                <template v-if="cell.route">
+                  <span class="battle-cell-icon" aria-hidden="true">
+                    <Swords v-if="cell.route.cellType === 'battle'" :size="17" />
+                    <Bell v-else-if="cell.route.icon === 'bell'" :size="16" />
+                    <Gem v-else-if="cell.route.cellType === 'treasure'" :size="16" />
+                    <Sparkles v-else-if="cell.route.cellType === 'supply'" :size="16" />
+                    <Flag v-else-if="cell.route.cellType === 'goal'" :size="16" />
+                    <BookOpen v-else :size="16" />
+                  </span>
+                  <span class="battle-cell-cost">{{ cell.route.cost }}</span>
+                </template>
+                <span v-if="cell.route?.nodeId === campaign.activeRouteNodeId" class="battle-cell-token">
+                  旅团
+                </span>
+                <small v-if="cell.route" class="battle-cell-label">{{ cell.route.label }}</small>
+              </button>
+            </template>
+            <span class="battle-grid-line line-horizontal" aria-hidden="true"></span>
+            <span class="battle-grid-line line-vertical" aria-hidden="true"></span>
+            <span class="battle-grid-path" aria-hidden="true"></span>
+          </div>
+          <div class="battle-map-ledger" aria-label="已选路线">
+            <p class="campaign-kicker">出发 → 当前格</p>
+            <p>
+              <span class="ledger-start">
+                {{ mapRoutes.find((route) =>
+                  route.routeId === campaign.preparationRouteId)?.label
+                  ?? '准备走访' }}
+              </span>
+              <span class="ledger-arrow">→</span>
+              <span class="ledger-current">
+                {{ activeRoute?.label ?? '尚未推进，先选邻接格' }}
+              </span>
+            </p>
+            <p v-if="campaign.selectedTaskId !== '' && campaign.operationRouteId" class="ledger-selected">
+              下一拍锁定：{{ mapRoutes.find(
+                (route) => route.routeId === campaign.operationRouteId,
+              )?.label }}
+            </p>
+          </div>
+          <p class="battle-map-hint">
+            <Map :size="15" aria-hidden="true" />
+            {{
+              activeRoute === undefined
+                ? '选择邻接格推进；队伍停在格内，接触事件后会回来。'
+                : `队伍停在「${activeRoute.label}」。选邻接格继续推进。`
+            }}
+          </p>
+        </aside>
+
         <div class="campaign-formation" aria-labelledby="campaign-formation-title">
           <div class="formation-heading">
             <div>
@@ -487,9 +625,9 @@ function toggleParty(companionKey: string): void {
           <div class="route-timeline" aria-label="路线与拍点">
             <span class="timeline-node active">码头</span>
             <span class="timeline-line"></span>
-            <span class="timeline-node">分路</span>
+            <span class="timeline-node">外堤</span>
             <span class="timeline-line"></span>
-            <span class="timeline-node">渡船</span>
+            <span class="timeline-node">遭遇</span>
             <span class="timeline-line"></span>
             <span class="timeline-node">据点</span>
           </div>
@@ -500,8 +638,8 @@ function toggleParty(companionKey: string): void {
         </aside>
 
         <div class="campaign-command-seats">
-          <p class="campaign-kicker">横向分路 · 选中后亮起脚印</p>
-          <div class="route-branch">
+          <p class="campaign-kicker">当前格事件 · 接触后进入原剧情/战斗</p>
+          <div v-if="campaign.selectedTaskId !== '' && campaign.operations.length > 0" class="route-branch">
             <button
               v-for="route in campaign.operations"
               :key="route.routeId"
@@ -515,9 +653,10 @@ function toggleParty(companionKey: string): void {
               @click="selectRoute(route.routeId)"
             >
               <span class="branch-icon">{{ route.cost }} AP</span>
-              <strong>{{ route.label }}</strong>
+              <strong>{{ route.label }} · {{ routeCellKindLabel(route.cellType) }}</strong>
               <span>{{ route.hint }}</span>
               <small>{{ route.sourceText }}</small>
+              <small>格 R{{ route.row + 1 }} · C{{ route.column + 1 }}</small>
             </button>
           </div>
 
@@ -1315,14 +1454,277 @@ function toggleParty(companionKey: string): void {
 .campaign-operation {
   display: grid;
   min-height: 640px;
-  grid-template-columns: minmax(290px, 0.62fr) minmax(0, 1.38fr);
+  grid-template-columns: minmax(0, 1.15fr) minmax(300px, 0.85fr);
+  grid-template-rows: auto auto 1fr;
+  column-gap: 0;
   flex: 1;
+}
+
+.campaign-grid-mode {
+  max-height: calc(100vh - 120px);
+  overflow: auto;
+}
+
+.campaign-grid-mode .campaign-operation {
+  min-height: 0;
+}
+
+.campaign-grid-mode .campaign-battle-map {
+  min-height: 430px;
+}
+
+.campaign-grid-mode .campaign-command-seats {
+  max-height: 52vh;
+}
+
+.campaign-battle-map {
+  position: relative;
+  grid-column: 1;
+  grid-row: 1 / 3;
+  padding: clamp(20px, 3vw, 34px) clamp(22px, 4vw, 44px);
+  background:
+    radial-gradient(ellipse at 50% 35%, rgb(92 142 132 / 22%), transparent 55%),
+    linear-gradient(160deg, #1c3434, #0f1d1f 72%);
+  overflow: hidden;
+}
+
+.campaign-battle-map::before {
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(circle at 22% 30%, rgb(243 211 143 / 42%) 0 1px, transparent 1.4px),
+    radial-gradient(circle at 68% 62%, rgb(243 211 143 / 28%) 0 1.1px, transparent 1.5px);
+  background-size: 130px 130px, 180px 180px;
+  content: "";
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+.battle-map-head {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.battle-map-ap {
+  color: var(--gold-bright);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.battle-grid {
+  --cell-w: 104px;
+  --cell-h: 62px;
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(var(--grid-columns), var(--cell-w));
+  grid-template-rows: repeat(var(--grid-rows), var(--cell-h));
+  width: min-content;
+  margin: 0 auto;
+  padding: 16px 20px;
+  transform: rotate(-12deg) skewX(12deg);
+  transform-origin: center;
+}
+
+.battle-cell {
+  position: relative;
+  grid-row: calc(var(--grid-row) + 1);
+  grid-column: calc(var(--grid-column) + 1);
+  margin: 3px;
+  border: 1px solid rgb(215 186 124 / 26%);
+  border-radius: 3px;
+  padding: 5px 6px;
+  background:
+    linear-gradient(145deg, rgb(36 58 60 / 92%), rgb(19 34 38 / 92%));
+  color: rgb(235 220 191 / 58%);
+  cursor: default;
+  transform: skewX(-12deg);
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease,
+    background-color 160ms ease,
+    transform 160ms ease;
+}
+
+.battle-cell:not(:disabled) {
+  cursor: pointer;
+}
+
+.battle-cell--goal {
+  border-color: rgb(213 177 103 / 56%);
+  background:
+    radial-gradient(circle at 72% 18%, rgb(240 202 122 / 16%), transparent 58%),
+    linear-gradient(145deg, rgb(49 70 66 / 94%), rgb(25 43 44 / 94%));
+}
+
+.battle-cell--battle {
+  border-style: double;
+  border-color: rgb(206 160 104 / 60%);
+}
+
+.battle-cell--active {
+  background:
+    radial-gradient(circle at 50% 40%, rgb(255 218 141 / 32%), transparent 60%),
+    linear-gradient(145deg, #4c5b41, #163331);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 225 167 / 50%),
+    0 8px 22px rgb(0 0 0 / 38%);
+  color: #fff0d1;
+}
+
+.battle-cell--reachable {
+  border-color: rgb(232 195 126 / 80%);
+}
+
+.battle-cell--reachable:hover {
+  background:
+    radial-gradient(circle at 50% 30%, rgb(255 221 153 / 24%), transparent 64%),
+    linear-gradient(145deg, #40544b, #173330);
+  transform: skewX(-12deg) translateY(-2px);
+}
+
+.battle-cell--selected {
+  box-shadow:
+    inset 0 0 0 2px rgb(112 190 157 / 62%),
+    0 0 18px rgb(112 190 157 / 28%);
+}
+
+.battle-cell--empty {
+  border-color: rgb(215 186 124 / 9%);
+  background: rgb(16 27 30 / 46%);
+}
+
+.battle-cell-icon {
+  display: flex;
+  align-items: center;
+  color: var(--gold);
+}
+
+.battle-cell--battle .battle-cell-icon {
+  color: #e9a068;
+}
+
+.battle-cell--supply .battle-cell-icon {
+  color: #87c0a6;
+}
+
+.battle-cell--treasure .battle-cell-icon {
+  color: #f0cf8d;
+}
+
+.battle-cell-cost {
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  color: rgb(243 214 152 / 76%);
+  font-size: 0.62rem;
+}
+
+.battle-cell-token {
+  position: absolute;
+  bottom: -8px;
+  left: 8px;
+  border: 1px solid rgb(245 211 143 / 70%);
+  border-radius: 99px;
+  padding: 1px 6px;
+  background: #1b2d2b;
+  color: #f8e1b4;
+  font-size: 0.62rem;
+  white-space: nowrap;
+}
+
+.battle-cell-label {
+  display: block;
+  overflow: hidden;
+  margin-top: 5px;
+  color: rgb(236 218 182 / 68%);
+  font-size: 0.64rem;
+  line-height: 1.3;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.battle-cell--active .battle-cell-label {
+  color: #fff0d5;
+}
+
+.battle-grid-line {
+  position: absolute;
+  border-color: rgb(215 185 121 / 18%);
+  pointer-events: none;
+}
+
+.line-horizontal {
+  top: 50%;
+  right: -4%;
+  left: -4%;
+  border-top: 1px dashed rgb(215 185 121 / 30%);
+}
+
+.line-vertical {
+  top: -6%;
+  bottom: -6%;
+  left: 50%;
+  border-left: 1px dashed rgb(215 185 121 / 24%);
+}
+
+.battle-grid-path {
+  position: absolute;
+  top: 33%;
+  right: 30%;
+  width: 32%;
+  border-top: 2px solid rgb(236 200 126 / 38%);
+  transform: rotate(-24deg);
+  pointer-events: none;
+}
+
+.battle-map-hint {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 4px 0 20px;
+  color: rgb(226 205 170 / 62%);
+  font-size: 0.76rem;
+  line-height: 1.6;
+}
+
+.battle-map-ledger {
+  position: relative;
+  z-index: 1;
+  margin-bottom: 10px;
+  border-left: 2px solid rgb(219 184 117 / 40%);
+  padding-left: 12px;
+  color: rgb(232 212 176 / 70%);
+  font-size: 0.78rem;
+}
+
+.battle-map-ledger p {
+  margin: 3px 0;
+}
+
+.ledger-arrow {
+  padding: 0 8px;
+  color: var(--gold);
+}
+
+.ledger-current,
+.ledger-selected {
+  color: var(--gold-bright);
 }
 
 .campaign-route-map {
   position: relative;
+  grid-column: 2;
+  grid-row: 1;
   overflow: hidden;
-  border-right: 1px solid rgb(220 186 121 / 18%);
+  border-left: 1px solid rgb(220 186 121 / 18%);
   padding: clamp(24px, 4vw, 46px) clamp(22px, 3vw, 38px);
   background:
     radial-gradient(ellipse at 16% 34%, rgb(64 104 108 / 36%), transparent 45%),
@@ -1413,7 +1815,10 @@ function toggleParty(companionKey: string): void {
 }
 
 .campaign-command-seats {
+  grid-column: 1 / 3;
+  grid-row: 2;
   overflow-y: auto;
+  border-top: 1px solid rgb(220 186 121 / 18%);
   padding: clamp(22px, 4vw, 46px);
 }
 

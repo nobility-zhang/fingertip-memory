@@ -117,6 +117,10 @@ function run(
         clues: ['fake-bell'],
         sourceText: 'A real bell has one extra note.',
         sourceTranslation: '真铃多一个尾音。',
+        row: 1,
+        column: 1,
+        cellType: 'event',
+        icon: 'bell',
       }],
       operations: [{
         routeId: 'breakwater',
@@ -128,6 +132,10 @@ function run(
         clues: ['bell-clear'],
         sourceText: 'Listen after the second ring.',
         sourceTranslation: '听第二下之后的尾音。',
+        row: 1,
+        column: 2,
+        cellType: 'battle',
+        icon: 'bell',
       }],
       orders: [],
       incidence: '',
@@ -256,6 +264,32 @@ describe('CampaignStage', () => {
     expect(queue).toHaveBeenCalledWith('serin-bell', 'after');
     expect(root.textContent).toContain('早响引来雾灵。');
     expect(root.textContent).toContain('放下跳板。');
+  });
+
+  it('renders an isometric grid and emits the grid route when a cell is tapped', async () => {
+    const selectRoute = vi.fn();
+    const view = run('operation');
+    view.campaign!.selectedTaskId = '';
+    view.campaign!.operationRouteId = '';
+    view.campaign!.activeRouteNodeId = '';
+    view.campaign!.preparations = view.campaign!.preparations.map((route) => ({
+      ...route,
+      row: 1,
+      column: 1,
+      cellType: 'event',
+      icon: 'bell',
+      kind: 'operation',
+    }));
+    const root = mount(view, { onSelectRoute: selectRoute });
+    await nextTick();
+
+    const grid = root.querySelector('.battle-grid');
+    expect(grid).not.toBeNull();
+    expect(root.querySelectorAll('.battle-cell--goal')).toHaveLength(2);
+    const prepCell = [...root.querySelectorAll<HTMLButtonElement>('.battle-cell')]
+      .find((cell) => cell.textContent?.includes('外堤'))!;
+    prepCell.click();
+    expect(selectRoute).toHaveBeenCalledWith('breakwater');
   });
 
   it('shows the two active party seats and emits a formation change', async () => {

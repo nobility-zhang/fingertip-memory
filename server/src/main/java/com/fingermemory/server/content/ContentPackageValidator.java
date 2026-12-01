@@ -997,6 +997,25 @@ public class ContentPackageValidator {
                     throw invalid("路线后续节点不存在：" + target);
                 }
             }
+            if (route.has("cellType")
+                    && !Set.of(
+                            "start", "event", "battle", "treasure",
+                            "supply", "goal")
+                    .contains(route.path("cellType").asText())) {
+                throw invalid("未知地图格类型：" + routeId);
+            }
+            if (route.path("kind").asText().equals("operation")
+                    && (route.path("row").asInt(-1) < 0
+                    || route.path("column").asInt(-1) < 0)) {
+                throw invalid("作战路线必须声明战棋坐标：" + routeId);
+            }
+            for (String coordinate : List.of("row", "column")) {
+                if (route.has(coordinate)
+                        && (route.path(coordinate).asInt(-1) < 0
+                        || route.path(coordinate).asInt(-1) > 20)) {
+                    throw invalid("地图格坐标超出范围：" + routeId);
+                }
+            }
         }
         Set<String> directiveIds = new HashSet<>();
         for (JsonNode directive : requiredArray(root, "directives")) {

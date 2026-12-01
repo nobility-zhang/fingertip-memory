@@ -171,11 +171,17 @@ describe('AdventureJourney', () => {
     buttonByText(root, '进入下一日准备').click();
     await nextTick();
     expect(nextDay).toHaveBeenCalledOnce();
-    current.campaign = { ...current.campaign, phase: 'preparation' };
+    current.campaign = {
+      ...current.campaign,
+      phase: 'preparation',
+      selectedTaskId: '',
+      preparationRouteId: '',
+      activeRouteNodeId: 'harbor.day2-map',
+    };
     current.currentNode = {
       ...current.currentNode,
       nodeId: 'harbor.day2-map',
-      type: 'dialogue',
+      type: 'choice',
     };
     await nextTick();
     expect(root.querySelector('.campaign-table')).not.toBeNull();
@@ -260,6 +266,36 @@ describe('AdventureJourney', () => {
     await nextTick();
     expect(resumed.querySelector('.campaign-report')).toBeNull();
     expect(resumed.textContent).toContain('收下港务站的开放回信');
+  });
+
+  it('returns from a grid event to the same map checkpoint', async () => {
+    const current = reactive(run({
+      currentNode: {
+        nodeId: 'harbor.prepare-ferryman',
+        chapterId: 'fog-day-1',
+        type: 'dialogue',
+        title: '旧码头的船夫',
+        speaker: '船夫',
+        text: '真铃有一声尾音。',
+        choices: [],
+      },
+    }));
+    current.campaign = campaignView('operation');
+    current.campaign.selectedTaskId = 'fog-rescue';
+    current.campaign.preparationRouteId = 'ferryman';
+    current.campaign.activeRouteNodeId = 'harbor.prepare-ferryman';
+    current.runVersion = 6;
+    current.campaign = {
+      ...current.campaign,
+      phase: 'preparation',
+      activeRouteNodeId: '',
+    };
+    current.runVersion = 7;
+    const root = mountJourney(current);
+    await nextTick();
+
+    expect(root.querySelector('.journey-copy')).not.toBeNull();
+    expect(root.textContent).toContain('真铃有一声尾音');
   });
 
   it('renders the fixed package version and emits a real choice', async () => {
