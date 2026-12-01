@@ -1,8 +1,48 @@
-import { createApp, nextTick } from 'vue';
+import { createApp, nextTick, reactive } from 'vue';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { AdventureRunView } from '../api/client';
+import type {
+  AdventureRunView,
+  CampaignView,
+} from '../api/client';
 import { lia, portraitsFor } from '../companions/catalog';
 import AdventureJourney from './AdventureJourney.vue';
+
+function campaignView(phase: CampaignView['phase']): CampaignView {
+  return {
+    rulesVersion: 'campaign-v1',
+    dayId: 'day-1',
+    day: 1,
+    dayTitle: '雾港来信',
+    phase,
+    briefing: '今晚只够救一艘船。',
+    preparationText: '先走访。',
+    operationText: '再分路。',
+    strongholdText: '回旅店。',
+    journalPlace: '暖灯旅店',
+    apMax: 3,
+    apUsed: 1,
+    apRemaining: 2,
+    selectedTaskId: 'fog-rescue',
+    preparationRouteId: 'ferryman',
+    operationRouteId: '',
+    activeRouteNodeId: 'harbor.day1-report',
+    partyKeys: ['lia', 'serin'],
+    availablePartyKeys: ['lia', 'serin'],
+    tasks: [],
+    preparations: [],
+    operations: [],
+    directives: [],
+    orders: [],
+    incidence: '',
+    report: null,
+    endingId: '',
+    endingTitle: '',
+    letterText: '',
+    letterTranslation: '',
+    recollections: [],
+    flags: [],
+  };
+}
 
 function run(overrides: Partial<AdventureRunView> = {}): AdventureRunView {
   return {
@@ -83,6 +123,145 @@ function buttonByText(root: ParentNode, text: string): HTMLButtonElement {
 }
 
 describe('AdventureJourney', () => {
+  it('returns to the campaign report and map when day actions complete', async () => {
+    const finishDay = vi.fn();
+    const nextDay = vi.fn();
+    const current = reactive(run({
+      currentNode: {
+        nodeId: 'harbor.day1-report',
+        chapterId: 'fog-day-1',
+        type: 'chapter-end',
+        title: '第一日战报',
+        speaker: '港务长',
+        text: '港务钟慢了一拍。',
+        choices: [],
+      },
+    }));
+    current.campaign = campaignView('stronghold');
+    Object.assign(current.campaign!, {
+      report: {
+        reportId: 'report-day-1',
+        day: 1,
+        taskId: 'fog-rescue',
+        preparationRouteId: 'ferryman',
+        operationRouteId: 'breakwater',
+        incidence: 'docked',
+        sourceText: 'We saw your light.',
+        sourceTranslation: '我们看见了你的灯。',
+        letterText: '',
+        letterTranslation: '',
+        effects: [],
+        missed: [],
+        nextDayTaskId: '',
+        nextDayPreview: '',
+      },
+    });
+    const root = mountJourney(current, {
+      onFinishDay: finishDay,
+      onNextDay: nextDay,
+    });
+    await nextTick();
+
+    buttonByText(root, '收好笔记，结算战报').click();
+    expect(finishDay).toHaveBeenCalledOnce();
+    current.campaign = { ...current.campaign, phase: 'report' };
+    await nextTick();
+    expect(root.querySelector('.campaign-report')).not.toBeNull();
+
+    buttonByText(root, '进入下一日准备').click();
+    await nextTick();
+    expect(nextDay).toHaveBeenCalledOnce();
+    current.campaign = { ...current.campaign, phase: 'preparation' };
+    current.currentNode = {
+      ...current.currentNode,
+      nodeId: 'harbor.day2-map',
+      type: 'dialogue',
+    };
+    await nextTick();
+    expect(root.querySelector('.campaign-table')).not.toBeNull();
+  });
+
+  it('shows the authored ending choices instead of leaving the report on top', async () => {
+    const openEpilogue = vi.fn();
+    const nextDay = vi.fn();
+    const choose = vi.fn();
+    const current = reactive(run({
+      currentNode: {
+        nodeId: 'harbor.day3-finale',
+        chapterId: 'fog-day-3',
+        type: 'chapter-end',
+        title: '雾后仍有回信',
+        speaker: '',
+        text: '雾散了，码头开放。',
+        choices: [{
+          choiceId: 'ending-harbor-open',
+          label: '收下港务站的开放回信',
+        }],
+      },
+    }));
+    current.campaign = campaignView('report');
+    Object.assign(current.campaign, {
+      report: {
+        reportId: 'report-day-3',
+        day: 3,
+        taskId: 'two-ships',
+        preparationRouteId: 'harbor-master',
+        operationRouteId: 'both-ships',
+        incidence: 'lit',
+        sourceText: 'Ring after the mail boat docks.',
+        sourceTranslation: '邮船靠岸后敲钟。',
+        letterText: 'The fog lifts. The pier is open.',
+        letterTranslation: '雾散了，码头开放。',
+        effects: ['两艘船都进了港。'],
+        missed: [],
+        nextDayTaskId: '',
+        nextDayPreview: '',
+      },
+    });
+    const root = mountJourney(current, {
+      onOpenEpilogue: openEpilogue,
+      onNextDay: nextDay,
+      onChoose: choose,
+    });
+    await nextTick();
+
+    buttonByText(root, '进入下一日准备').click();
+    expect(nextDay).toHaveBeenCalledOnce();
+    current.campaign = {
+      ...current.campaign,
+      phase: 'epilogue',
+      endingId: 'harbor-open',
+      endingTitle: '雾后仍有回信',
+    };
+    await nextTick();
+    buttonByText(root, '查看结局回信').click();
+    expect(openEpilogue).toHaveBeenCalledOnce();
+    current.currentNode = {
+      ...current.currentNode,
+      nodeId: 'harbor.day3-finale',
+      type: 'chapter-end',
+      choices: [{
+        choiceId: 'ending-harbor-open',
+        label: '收下港务站的开放回信',
+      }],
+    };
+    await nextTick();
+    expect(root.querySelector('.campaign-report')).toBeNull();
+    expect(root.textContent).toContain('收下港务站的开放回信');
+    buttonByText(root, '收下港务站的开放回信').click();
+    expect(choose).toHaveBeenCalledWith('ending-harbor-open');
+
+    root.remove();
+    document.body.innerHTML = '';
+    const resumed = mountJourney(current, {
+      onOpenEpilogue: openEpilogue,
+      onChoose: choose,
+    });
+    await nextTick();
+    expect(resumed.querySelector('.campaign-report')).toBeNull();
+    expect(resumed.textContent).toContain('收下港务站的开放回信');
+  });
+
   it('renders the fixed package version and emits a real choice', async () => {
     const choose = vi.fn();
     const root = mountJourney(run(), { onChoose: choose });

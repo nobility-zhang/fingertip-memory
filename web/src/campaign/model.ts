@@ -81,12 +81,23 @@ export function campaignStep(
         actionable: true,
       };
     case 'preparation':
+      const opening = campaignOpeningPending(campaign);
       return {
-        kind: campaign.selectedTaskId === '' ? 'map' : 'preparation',
-        label: campaign.selectedTaskId === '' ? '作战地图' : '准备走访',
-        detail: campaign.selectedTaskId === ''
-          ? '先查看地区与委托，再选择今日目标。'
-          : '已固定目标；本日可以安排一次有效走访。',
+        kind: opening
+          ? 'title'
+          : campaign.selectedTaskId === ''
+            ? 'map'
+            : 'preparation',
+        label: opening
+          ? '作战桌 · 开场'
+          : campaign.selectedTaskId === ''
+            ? '作战地图'
+            : '准备走访',
+        detail: opening
+          ? '先读第一封船长便条，再进入今日作战地图。'
+          : campaign.selectedTaskId === ''
+            ? '先查看地区与委托，再选择今日目标。'
+            : '已固定目标；本日可以安排一次有效走访。',
         actionable: true,
       };
     case 'operation':
@@ -134,6 +145,13 @@ export function campaignStep(
         actionable: true,
       };
   }
+}
+
+export function campaignOpeningPending(campaign: CampaignView): boolean {
+  return campaign.phase === 'title'
+    || (campaign.phase === 'preparation'
+      && campaign.selectedTaskId === ''
+      && campaign.activeRouteNodeId === '');
 }
 
 export function campaignPhaseLabel(phase: CampaignPhase): string {

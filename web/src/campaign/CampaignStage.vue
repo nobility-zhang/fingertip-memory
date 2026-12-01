@@ -24,6 +24,7 @@ import type { CompanionProfile } from '../companions/catalog';
 import CompanionPortrait from '../companions/CompanionPortrait.vue';
 import {
   campaignCanQueue,
+  campaignOpeningPending,
   campaignPhaseLabel,
   campaignStep,
   orderPreview,
@@ -79,6 +80,7 @@ const selectedTask = computed(() =>
     (task) => task.taskId === campaign.value.selectedTaskId,
   ),
 );
+const showOpening = computed(() => campaignOpeningPending(campaign.value));
 const taskSignals = computed(() =>
   campaign.value.tasks.map((task) => taskSignal(task, campaign.value.flags)),
 );
@@ -271,7 +273,7 @@ function toggleParty(companionKey: string): void {
       <div v-if="notice" class="campaign-message" role="status">{{ notice }}</div>
 
       <section
-        v-if="campaign.phase === 'preparation'"
+        v-if="campaign.phase === 'preparation' && !showOpening"
         class="campaign-table"
         aria-labelledby="campaign-map-title"
       >
@@ -389,7 +391,20 @@ function toggleParty(companionKey: string): void {
       </section>
 
       <section
-        v-if="campaign.phase === 'operation'"
+        v-else-if="showOpening"
+        class="campaign-fallback"
+      >
+        <p class="campaign-kicker">作战桌 · 开场剧情</p>
+        <h2>{{ node.title }}</h2>
+        <p>{{ node.text }}</p>
+        <button type="button" class="campaign-primary" @click="emit('open-story')">
+          读第一封便条
+          <ArrowRight :size="18" aria-hidden="true" />
+        </button>
+      </section>
+
+      <section
+        v-else-if="campaign.phase === 'operation'"
         class="campaign-operation"
         aria-labelledby="campaign-operation-title"
       >
@@ -743,16 +758,6 @@ function toggleParty(companionKey: string): void {
             回到战报
           </button>
         </div>
-      </section>
-
-      <section v-else class="campaign-fallback">
-        <p class="campaign-kicker">剧情节点</p>
-        <h2>{{ node.title }}</h2>
-        <p>{{ node.text }}</p>
-        <button type="button" class="campaign-primary" @click="emit('open-story')">
-          查看逐句剧情
-          <ArrowRight :size="18" aria-hidden="true" />
-        </button>
       </section>
     </template>
 

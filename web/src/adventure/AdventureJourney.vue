@@ -91,7 +91,10 @@ const emit = defineEmits<{
 
 const node = computed(() => props.run.currentNode);
 const campaign = computed(() => campaignForRun(props.run, node.value));
-const showCampaign = ref(true);
+const showCampaign = ref(
+  props.run.campaign?.phase !== 'epilogue'
+    && props.run.campaign?.phase !== 'completed',
+);
 const campaignPrayer = computed(
   () => campaign.value.rulesVersion === 'campaign-v1',
 );
@@ -438,11 +441,20 @@ onBeforeUnmount(() => {
           (directiveId: string, timing: 'before' | 'after' | 'until') =>
             emit('queue-directive', directiveId, timing)
         "
-        @finish-day="emit('finish-day', $event)"
-        @next-day="emit('next-day')"
+        @finish-day="
+          (showCampaign = true);
+          emit('finish-day', $event)
+        "
+        @next-day="
+          (showCampaign = true);
+          emit('next-day')
+        "
         @open-story="showCampaign = false"
         @open-report="showCampaign = true"
-        @open-epilogue="emit('open-epilogue')"
+        @open-epilogue="
+          (showCampaign = false);
+          emit('open-epilogue')
+        "
         @classic-study="emit('classic-study')"
       />
 
@@ -578,6 +590,23 @@ onBeforeUnmount(() => {
           >
             <button
               v-for="choice in storyLine.choices"
+              :key="choice.choiceId"
+              type="button"
+              :disabled="busy"
+              @click="chooseLine(choice.choiceId)"
+            >
+              <span>{{ choice.label }}</span>
+              <ArrowRight :size="17" aria-hidden="true" />
+            </button>
+          </div>
+
+          <div
+            v-else-if="node.type === 'chapter-end' && node.choices.length > 0"
+            class="choice-list"
+            aria-label="结局选项"
+          >
+            <button
+              v-for="choice in node.choices"
               :key="choice.choiceId"
               type="button"
               :disabled="busy"

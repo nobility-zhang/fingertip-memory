@@ -3,6 +3,7 @@ import type { AdventureRunView, CampaignView } from '../api/contracts';
 import type { CampaignDirectiveView } from '../api/contracts';
 import {
   campaignCanQueue,
+  campaignOpeningPending,
   campaignStep,
   orderPreview,
   routeAvailability,
@@ -115,6 +116,18 @@ describe('campaign model', () => {
         },
       }),
     ).kind).toBe('battle');
+  });
+
+  it('keeps the first-day opening distinct from the task map', () => {
+    const opening = campaign({
+      activeRouteNodeId: '',
+    });
+    expect(campaignOpeningPending(opening)).toBe(true);
+    expect(campaignStep(opening, run()).kind).toBe('title');
+
+    expect(campaignOpeningPending(campaign())).toBe(false);
+    expect(campaignStep(campaign(), run()).kind).toBe('map');
+    expect(campaignOpeningPending(campaign({ day: 2 }))).toBe(false);
   });
 
   it('explains why a route cannot be taken', () => {

@@ -173,6 +173,61 @@ function button(root: ParentNode, text: string): HTMLButtonElement {
 }
 
 describe('CampaignStage', () => {
+  it('shows the opening note before the map, then exposes the task map', async () => {
+    const openStory = vi.fn();
+    const opening = run();
+    opening.campaign!.selectedTaskId = '';
+    opening.campaign!.activeRouteNodeId = '';
+    opening.campaign!.tasks = [];
+    opening.campaign!.preparations = [];
+    const root = mount(opening, { onOpenStory: openStory });
+    await nextTick();
+
+    expect(root.querySelector('.campaign-fallback')?.textContent)
+      .toContain('读第一封便条');
+    expect(root.querySelector('.campaign-table')).toBeNull();
+    button(root, '读第一封便条').click();
+    expect(openStory).toHaveBeenCalledOnce();
+
+    mounted?.unmount();
+    document.body.innerHTML = '';
+    const map = run();
+    map.campaign!.selectedTaskId = '';
+    map.campaign!.activeRouteNodeId = 'harbor.depart';
+    const mapped = mount(map);
+    await nextTick();
+
+    expect(mapped.querySelector('.campaign-table')).not.toBeNull();
+    expect(mapped.querySelector('.campaign-fallback')).toBeNull();
+    expect(mapped.textContent).toContain('接取今日委托');
+  });
+
+  it('shows the report screen after the settled day advances', async () => {
+    const settled = run('report');
+    settled.campaign!.report = {
+      reportId: 'report-day-1',
+      day: 1,
+      taskId: 'fog-rescue',
+      preparationRouteId: 'ferryman',
+      operationRouteId: 'breakwater',
+      incidence: 'docked',
+      sourceText: 'We saw your light before we reached the pier.',
+      sourceTranslation: '在到达码头之前，我们看见了你的灯。',
+      letterText: '',
+      letterTranslation: '',
+      effects: ['after 把两艘船分开了。'],
+      missed: ['邮站的快船会改走南湾'],
+      nextDayTaskId: 'post-road',
+      nextDayPreview: '明日会有两条邮路。',
+    };
+    const root = mount(settled);
+    await nextTick();
+
+    expect(root.querySelector('.campaign-report')).not.toBeNull();
+    expect(root.querySelector('.campaign-stronghold')).toBeNull();
+    expect(root.textContent).toContain('自动战报');
+  });
+
   it('shows task opportunity cost and selects a contract', async () => {
     const selectTask = vi.fn();
     const root = mount(run(), { onSelectTask: selectTask });
