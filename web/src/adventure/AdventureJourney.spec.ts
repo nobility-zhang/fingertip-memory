@@ -296,6 +296,13 @@ describe('AdventureJourney', () => {
 
     expect(root.querySelector('.journey-copy')).not.toBeNull();
     expect(root.textContent).toContain('真铃有一声尾音');
+    current.runVersion = 8;
+    current.currentNode = {
+      ...current.currentNode,
+      nodeId: 'harbor.second-note',
+    };
+    await nextTick();
+    expect(root.querySelector('.journey-copy')).not.toBeNull();
   });
 
   it('renders the fixed package version and emits a real choice', async () => {

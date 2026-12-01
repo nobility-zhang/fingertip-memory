@@ -91,43 +91,40 @@ const emit = defineEmits<{
 
 const node = computed(() => props.run.currentNode);
 const campaign = computed(() => campaignForRun(props.run, node.value));
-const showCampaign = ref(true);
+function campaignShouldOpenStory(): boolean {
+  const view = props.run.campaign;
+  const currentNode = props.run.currentNode;
+  if (view === undefined) {
+    return false;
+  }
+  if (view.phase === 'epilogue' || view.phase === 'completed') {
+    return true;
+  }
+  if (view.phase === 'stronghold' || view.phase === 'report') {
+    return false;
+  }
+  if (view.phase === 'preparation'
+      && view.selectedTaskId === ''
+      && view.preparationRouteId === '') {
+    return false;
+  }
+  return currentNode.type === 'dialogue'
+    || currentNode.type === 'choice'
+    || currentNode.type === 'explore'
+    || currentNode.type === 'encounter';
+}
+
+const storyPinned = ref(false);
+const showCampaign = ref(!campaignShouldOpenStory());
 watch(
-  () => `${props.run.id}:${props.run.currentNode.nodeId}`,
-  (_next, previous) => {
-    if (previous === undefined) {
-      return;
-    }
-    if (props.run.currentNode.type === 'dialogue'
-        && props.run.campaign?.phase === 'operation'
-        && props.run.campaign.preparationRouteId !== ''
-        && props.run.campaign.selectedTaskId !== '') {
-      showCampaign.value = false;
-    }
-  },
-);
-watch(
-  () => `${props.run.id}:${node.value.nodeId}:${props.run.currentNode.type}`,
+  () => `${props.run.runVersion}:${props.run.currentNode.nodeId}`,
   () => {
-    const campaignView = props.run.campaign;
-    if (node.value.type === 'dialogue'
-        && campaign.value.selectedTaskId !== ''
-        && campaign.value.preparationRouteId !== ''
-        && campaign.value.operationRouteId !== '') {
-      return;
-    }
-    if (campaignView === undefined) {
-      showCampaign.value = true;
-      return;
-    }
-    if (campaignView.phase === 'epilogue'
-        || campaignView.phase === 'completed') {
+    if (storyPinned.value) {
       showCampaign.value = false;
       return;
     }
-    showCampaign.value = props.run.currentNode.type !== 'dialogue';
+    showCampaign.value = !campaignShouldOpenStory();
   },
-  { immediate: true },
 );
 const campaignPrayer = computed(
   () => campaign.value.rulesVersion === 'campaign-v1',
@@ -340,11 +337,19 @@ function chooseLine(choiceId: string): void {
 }
 
 function openCampaign(): void {
+  storyPinned.value = false;
   showCampaign.value = true;
 }
 
 function openStory(): void {
+  storyPinned.value = true;
   showCampaign.value = false;
+}
+
+function chooseRoute(routeId: string): void {
+  storyPinned.value = true;
+  showCampaign.value = false;
+  emit('select-route', routeId);
 }
 
 watch(
@@ -479,7 +484,7 @@ onBeforeUnmount(() => {
         :notice="notice"
         :reduce-motion="reduceMotion"
         @select-task="emit('select-task', $event)"
-        @select-route="emit('select-route', $event)"
+        @select-route="chooseRoute"
         @select-party="emit('select-party', $event)"
         @start-operation="emit('start-operation')"
         @enter-steady="
