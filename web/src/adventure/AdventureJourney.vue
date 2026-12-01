@@ -93,6 +93,20 @@ const node = computed(() => props.run.currentNode);
 const campaign = computed(() => campaignForRun(props.run, node.value));
 const showCampaign = ref(true);
 watch(
+  () => `${props.run.id}:${props.run.currentNode.nodeId}`,
+  (_next, previous) => {
+    if (previous === undefined) {
+      return;
+    }
+    if (props.run.currentNode.type === 'dialogue'
+        && props.run.campaign?.phase === 'operation'
+        && props.run.campaign.preparationRouteId !== ''
+        && props.run.campaign.selectedTaskId !== '') {
+      showCampaign.value = false;
+    }
+  },
+);
+watch(
   () => `${props.run.id}:${node.value.nodeId}:${props.run.currentNode.type}`,
   () => {
     const campaignView = props.run.campaign;
