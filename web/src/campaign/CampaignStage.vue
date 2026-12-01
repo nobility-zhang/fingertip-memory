@@ -121,8 +121,9 @@ const activeRoute = computed(() =>
 );
 const mapRoutes = computed(() =>
   campaign.value.phase === 'operation'
-    ? [...campaign.value.preparations, ...campaign.value.operations]
-    : campaign.value.preparations,
+    && campaign.value.preparationRouteId === ''
+    ? campaign.value.preparations
+    : [...campaign.value.preparations, ...campaign.value.operations],
 );
 function canStepTo(route: CampaignRouteView): boolean {
   if (campaign.value.phase === 'operation'
